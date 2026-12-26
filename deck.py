@@ -18,7 +18,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 KEY_LOCK = Lock()
 
 
@@ -1227,9 +1227,9 @@ class Taskbar(threading.Thread):
     number there, and Windows offers it as text for screen readers."""
     WAITING = re.compile(r"(\d+)\+?\s*(?:new|unread|mention|message|notification|badge)", re.I)
 
-    def __init__(self, tell):
+    def __init__(self):
         super().__init__(daemon=True)
-        self.tell, self.counts, self.said = tell, {}, {}
+        self.counts, self.said, self.ready = {}, {}, False
         self.start()
 
     @classmethod
@@ -1287,10 +1287,8 @@ class Taskbar(threading.Thread):
             waiting = self.number(name, hint, status)
             if waiting:
                 counts[ident] = (re.split(r" - | \u2013 ", name)[0], waiting)
-        for ident, (name, waiting) in counts.items():
-            if waiting > self.counts.get(ident, ("", 0))[1]:
-                self.tell(ident, name)
-        self.counts = counts
+        if any(re.match(r"appid:", str(b[0]), re.I) for b in buttons):  # nothing at all means Explorer is restarting
+            self.counts, self.ready = counts, True
 
 
 class Notices(threading.Thread):
@@ -1307,22 +1305,24 @@ class Notices(threading.Thread):
         self.db, self.said, self.names = None, None, {}
         self.seen, self.cleared, self.saved_at, self.kept, self.known = {}, 0, 0, {}, None
         self.flashes, self.lock, self.taskbar = {}, Lock(), None
+        self.looked, self.told, self.last = {}, {}, {}  # programs' own numbers: already looked at, announced, last there
         try:
             with open(self.MEMORY, encoding="utf-8") as f:
                 memory = json.load(f)
             self.seen, self.cleared = dict(memory["seen"]), float(memory["cleared"])
+            self.looked = {k: int(v) for k, v in memory.get("looked", {}).items()}
         except (OSError, ValueError, KeyError, TypeError):
             pass
         self.start()
         if os.name == "nt":
             Flashes(self.flash)
-            self.taskbar = Taskbar(self.raised)
+            self.taskbar = Taskbar()
 
     def save(self, now=False):
         if now or time.time() - self.saved_at > 60:
             self.saved_at = time.time()
             with open(self.MEMORY, "w", encoding="utf-8") as f:
-                json.dump({"seen": self.seen, "cleared": self.cleared}, f)
+                json.dump({"seen": self.seen, "cleared": self.cleared, "looked": self.looked}, f)
 
     def flash(self, hwnd):
         window = next((w for w in WINDOWS.items if w["id"] == hwnd), None)
@@ -1335,6 +1335,42 @@ class Notices(threading.Thread):
         window = self.window(ident, name)
         if window and not window["on"]:
             self.flashes.setdefault(window["n"], time.time())
+
+    def numbers(self):
+        """The numbers programs show themselves, on the taskbar or in a window title."""
+        found = {"title:" + w["n"]: (w["name"], w["count"]) for w in WINDOWS.items if w["count"]}
+        if self.taskbar:
+            found.update(self.taskbar.counts)
+        return found
+
+    def follow(self):
+        """Discord says "Unread messages" for as long as any channel has some. So a number only
+        counts until its program is looked at, and again when it goes up or comes back."""
+        now, found, before = time.time(), self.numbers(), dict(self.looked)
+        for ident, (name, n) in found.items():
+            self.last[ident] = now
+            window = next((w for w in WINDOWS.items if ident == "title:" + w["n"]), None) or self.window(ident, name)
+            if window and window["on"]:
+                self.looked[ident] = n
+            elif self.looked.get(ident, 0) > n:
+                self.looked[ident] = n
+            if ident.startswith("title:"):
+                continue
+            if n > max(self.looked.get(ident, 0), self.told.get(ident, 0)):
+                self.raised(ident, name)
+            self.told[ident] = n
+        if self.taskbar and not self.taskbar.ready:
+            return
+        for ident in (set(self.looked) | set(self.told)) - set(found):
+            if now - self.last.setdefault(ident, now) < 6:  # programs blank it for a moment while changing it
+                continue
+            self.looked.pop(ident, None)
+            if self.told.pop(ident, 0):  # everything was read, perhaps on a phone
+                for i in self.items:
+                    if self.matches(i["sender"], i["app"], re.split(r"[.!_]", ident)[-1]) or i["sender"] == ident:
+                        self.seen[i["sender"]] = now
+        if self.looked != before:
+            self.save(now=True)
 
     def rows(self):
         """What Windows holds now, plus any that vanished by themselves: Discord removes its own
@@ -1437,6 +1473,7 @@ class Notices(threading.Thread):
         setting = load_config().get("notifications") or {}
         hide = [self.plain(h) for h in setting.get("hide", [])]
         items = []
+        self.follow()
         for ident, arrival, payload, sender in self.rows():
             at = arrival / 1e7 - 11644473600
             if at <= self.cleared:
@@ -1480,9 +1517,8 @@ class Notices(threading.Thread):
 
     def badge(self, *labels):
         """The number on an icon: unread notifications, or the program's own count if that is higher."""
-        own = [w["count"] for w in WINDOWS.items if set(map(self.plain, labels)) & {self.plain(w["name"]), self.plain(w["n"])}]
-        if self.taskbar:
-            own += [n for ident, (name, n) in list(self.taskbar.counts.items()) if self.matches(ident, name, *labels)]
+        own = [n for ident, (name, n) in self.numbers().items() if n > self.looked.get(ident, 0)
+               and (self.matches(ident, name, *labels) or ident[6:] in map(str.lower, labels))]
         return max([sum(i["new"] for i in self.items if self.matches(i["sender"], i["app"], *labels))] + own)
 
     def list(self):
@@ -1491,6 +1527,7 @@ class Notices(threading.Thread):
 
     def clear(self):
         self.cleared = time.time()
+        self.looked.update({ident: n for ident, (_, n) in self.numbers().items()})
         with self.lock:
             self.items = []
         self.save(now=True)
@@ -1500,6 +1537,9 @@ class Notices(threading.Thread):
         if not item:
             raise ValueError("That notification is gone")
         self.seen[item["sender"]] = time.time()
+        for ident, (name, n) in self.numbers().items():
+            if self.matches(item["sender"], item["app"], name):
+                self.looked[ident] = n
         self.save(now=True)
         for i in self.items:
             i["new"] = i["new"] and i["sender"] != item["sender"]

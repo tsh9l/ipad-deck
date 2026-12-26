@@ -1,11 +1,11 @@
-iPad Deck is now an app with its own window, so you can set up your deck without editing a file.
+This update fixes notification numbers that wouldn't go away.
 
-**New in 1.1**
-- **Pick your shortcuts:** add apps, websites, folders and key combinations, then drag them into order. A preview shows the result.
-- **Change the look:** accent colour, background, clock, and which cards appear.
-- **Weather, news and notifications** have their own pages too.
-- **Simpler address:** just your PC's address and port. The PC asks once before it lets a new device in, and you can remove devices later.
-- **Closing the window** asks whether to hide it in the tray or close it fully.
+**Fixed in 1.1.1**
+- Discord's number now clears when you open Discord, tap its notification or tap **Clear all**. It comes back only when something new arrives.
+- The number stays cleared after a restart, and goes away when you read everything on another device.
+- The notification banner always closes after a few seconds.
+
+New here? Version 1.1 added the app window for choosing shortcuts, colours, news and more. See the [readme](https://github.com/tsh9l/ipad-deck#readme).
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings, and the shortcut already on your iPad keeps working.
 

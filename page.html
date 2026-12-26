@@ -529,17 +529,17 @@ function markEq(){var n,on=st.peace.on;if(eqPick&&(on===eqPick||Date.now()>eqUnt
 function eqTap(e,n){press(e,function(){eqPick=n;eqUntil=Date.now()+12000;markEq();call('POST','peace?n='+encodeURIComponent(n),function(err){if(err){eqPick='';markEq();toast(err);}call('POST','awake?s='+encodeURIComponent('equalizer '+n+' '+(err||'ok')));});});}
 /* NOTIFICATIONS. The PC says how many are unread; the list is fetched when it changes.
    A new one slides over the news line for a few seconds. Nothing shows over full screen video. */
-var inOpen=false,noteVer='',notes=[],noteSeen=null,alertTimer=0,alertId='';
+var inOpen=false,noteVer='',notes=[],noteSeen=null,alertTimer=0,alertId='',alertAt=0;
 function badge(e,n){var b=e._b;n=n>99?'99+':n>0?String(n):'';if((e._n||'')===n)return;e._n=n;
  if(b){e.removeChild(b);e._b=null;}if(n){b=e._b=el('b','bd');b.textContent=n;e.appendChild(b);}}
 function shortBadges(){var a=$('short').children,i;for(i=0;i<a.length;i++)if(a[i]._app)badge(a[i],(st&&st.badges||{})[a[i]._app]||0);}
-function notesState(){var s=st.notes;shortBadges();$('bell').style.display=s?'block':'none';if(!s){if(inOpen)inShow(false);return;}
+function notesState(){var s=st.notes;if(alertId&&Date.now()-alertAt>8000)alertHide();shortBadges();$('bell').style.display=s?'block':'none';if(!s){if(inOpen)inShow(false);return;}
  badge($('bell'),s.n);if(s.v===noteVer)return;var v=s.v;noteVer=v;
  call('GET','notes',function(err,d){if(err){noteVer='';return;}var i,x,fresh=[],seen={};notes=d.items;
-  for(i=0;i<notes.length;i++){x=notes[i];seen[x.id]=1;if(noteSeen&&!noteSeen[x.id]&&x['new'])fresh.push(x);}
-  noteSeen=seen;if(fresh.length&&!inOpen)noteAlert(fresh[0],fresh.length);else if(!fresh.length&&!seen[alertId])alertHide();inDraw();});}
+  for(i=0;i<notes.length;i++){x=notes[i];seen[x.id]=x['new']?2:1;if(noteSeen&&!noteSeen[x.id]&&x['new'])fresh.push(x);}
+  noteSeen=seen;if(fresh.length&&!inOpen)noteAlert(fresh[0],fresh.length);else if(!fresh.length&&seen[alertId]!==2)alertHide();inDraw();});}
 function noteAlert(x,n){if(full||failed)return;var d=$('alert').firstChild,b=el('b');d.innerHTML='';b.textContent=x.app;d.appendChild(b);
- d.appendChild(document.createTextNode(x.title+(x.text?': '+x.text:'')+(n>1?'  +'+(n-1)+' more':'')));alertId=x.id;flag($('alert'),'open',1);clearTimeout(alertTimer);alertTimer=setTimeout(alertHide,7000);
+ d.appendChild(document.createTextNode(x.title+(x.text?': '+x.text:'')+(n>1?'  +'+(n-1)+' more':'')));alertId=x.id;alertAt=Date.now();flag($('alert'),'open',1);clearTimeout(alertTimer);alertTimer=setTimeout(alertHide,7000);
  if(look.pet!==false&&petMode!=='act'&&petMode!=='sleep'&&!petNextWho&&!petQueue.length){bodyMove('leap',500);petSay('Ding!',1300);}}
 function alertHide(){clearTimeout(alertTimer);alertId='';flag($('alert'),'open',0);}
 function inShow(on){inOpen=on;if(on){boxShow(false);alertHide();inDraw();$('inList').scrollTop=0;}flag($('inbox'),'open',on);}
