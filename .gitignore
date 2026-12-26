@@ -1,0 +1,5 @@
+# the deck's private address: anyone on the network who has it can control the PC
+deck-token.txt
+deck.log
+.venv/
+__pycache__/

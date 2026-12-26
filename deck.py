@@ -1,0 +1,1313 @@
+"""iPad Deck: turns an old iPad (iOS 9 Safari) into a control panel for Windows.
+Start it with "Start Deck.bat". Edit apps and buttons in deck.json, looks in page.html.
+It runs hidden. Messages go to deck.log. "Stop Deck.bat" ends it."""
+import asyncio, base64, ctypes, hashlib, json, math, os, queue, re, secrets, socket, struct
+import subprocess, sys, threading, time, urllib.request, zlib
+import email.utils
+import xml.etree.ElementTree as ET
+from concurrent.futures import Future
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Lock
+from urllib.parse import parse_qs, quote, urlsplit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONFIG = os.path.join(HERE, "deck.json")
+PAGE_FILE = os.path.join(HERE, "page.html")
+TOKEN_FILE = os.path.join(HERE, "deck-token.txt")
+PORT = 8765
+KEY_LOCK = Lock()
+
+
+# ---------------------------------------------------------------- key presses
+VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "win": 0x5B, "enter": 0x0D, "tab": 0x09,
+      "esc": 0x1B, "space": 0x20, "backspace": 0x08, "delete": 0x2E, "insert": 0x2D,
+      "home": 0x24, "end": 0x23, "pageup": 0x21, "pagedown": 0x22, "left": 0x25, "up": 0x26,
+      "right": 0x27, "down": 0x28, "printscreen": 0x2C,
+      "mute": 0xAD, "volumedown": 0xAE, "volumeup": 0xAF, "next": 0xB0, "previous": 0xB1,
+      "stop": 0xB2, "playpause": 0xB3,
+      ";": 0xBA, "=": 0xBB, ",": 0xBC, "-": 0xBD, ".": 0xBE, "/": 0xBF, "`": 0xC0,
+      "[": 0xDB, "\\": 0xDC, "]": 0xDD, "'": 0xDE}
+VK.update({"f%d" % n: 0x6F + n for n in range(1, 25)})
+VK.update({c: ord(c.upper()) for c in "abcdefghijklmnopqrstuvwxyz0123456789"})
+EXTENDED = {0x5B, 0x2C, 0x2D, 0x2E, *range(0x21, 0x29), *range(0xAD, 0xB4)}
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [("wVk", ctypes.c_uint16), ("wScan", ctypes.c_uint16), ("dwFlags", ctypes.c_uint32),
+                ("time", ctypes.c_uint32), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class MOUSEINPUT(ctypes.Structure):  # present so INPUT has the size Windows expects
+    _fields_ = [("dx", ctypes.c_int32), ("dy", ctypes.c_int32), ("mouseData", ctypes.c_uint32),
+                ("dwFlags", ctypes.c_uint32), ("time", ctypes.c_uint32), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class _U(ctypes.Union):
+    _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT)]
+
+
+class INPUT(ctypes.Structure):
+    _anonymous_ = ("u",)
+    _fields_ = [("type", ctypes.c_uint32), ("u", _U)]
+
+
+def key_event(vk, up):
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    event = INPUT(type=1)
+    event.ki = KEYBDINPUT(vk, user32.MapVirtualKeyW(vk, 0),
+                          (1 if vk in EXTENDED else 0) | (2 if up else 0), 0, 0)
+    if user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(INPUT)) != 1:
+        raise OSError("Windows blocked the key press")
+
+
+def parse_combo(combo):
+    names = [n.strip().lower() for n in combo.split("+")]
+    bad = [n for n in names if n not in VK]
+    if bad:
+        raise ValueError("unknown key: %s" % ", ".join(bad))
+    return [VK[n] for n in names]
+
+
+def press(combo):
+    keys, down = parse_combo(combo), []
+    with KEY_LOCK:
+        try:
+            for vk in keys:
+                key_event(vk, False)
+                down.append(vk)
+            time.sleep(0.015)
+        finally:
+            for vk in reversed(down):
+                key_event(vk, True)
+
+
+# ------------------------------------------------- volume (Windows mixer)
+NAMES = {"chrome": "Chrome", "msedge": "Edge", "firefox": "Firefox", "brave": "Brave",
+         "discord": "Discord", "steam": "Steam",
+         "steamwebhelper": "Steam", "vlc": "VLC", "obs64": "OBS"}
+
+
+class ComWorker(threading.Thread):
+    """Windows COM objects must stay on one thread, so all audio calls run here."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.jobs, self.error, self.ready = queue.Queue(), None, threading.Event()
+        self.paths, self.cache, self.cache_time = {}, None, 0
+        self.groups, self.groups_time, self.speaker, self.speaker_time = {}, 0, None, 0
+        self.start()
+
+    def run(self):
+        try:
+            sys.coinit_flags = 0
+            import comtypes, comtypes.client
+            from pycaw.api.audiopolicy import IAudioSessionControl2, IAudioSessionManager2
+            from pycaw.pycaw import AudioSession, AudioUtilities
+            self.com, self.util, self.session = comtypes, AudioUtilities, AudioSession
+            self.control2, self.manager2 = IAudioSessionControl2, IAudioSessionManager2
+        except Exception as e:
+            self.error = "%s: %s" % (type(e).__name__, e)
+        self.ready.set()
+        while True:
+            fn, args, future = self.jobs.get()
+            try:
+                if self.error:
+                    raise RuntimeError("Volume control isn't installed: " + self.error)
+                future.set_result(fn(*args))
+            except BaseException as e:
+                future.set_exception(e)
+
+    def call(self, fn, *args):
+        future = Future()
+        self.jobs.put((fn, args, future))
+        return future.result(timeout=6)
+
+    def sessions(self):
+        """Every app with sound on any active output, so a headset-only app shows too."""
+        groups = {}
+        devices = self.util.GetDeviceEnumerator().EnumAudioEndpoints(0, 1)
+        for d in range(devices.GetCount()):
+            try:
+                manager = devices.Item(d).Activate(self.manager2._iid_, self.com.CLSCTX_ALL, None)
+                found = manager.QueryInterface(self.manager2).GetSessionEnumerator()
+            except Exception:
+                continue
+            for i in range(found.GetCount()):
+                try:
+                    s = self.session(found.GetSession(i).QueryInterface(self.control2))
+                    if s.State == 2:  # expired
+                        continue
+                    if s.ProcessId == 0:
+                        key, name = "system", "System"
+                    else:
+                        stem = os.path.splitext(s.Process.name())[0]
+                        key, name = stem.lower(), NAMES.get(stem.lower(), stem[:1].upper() + stem[1:])
+                        if key not in self.paths:
+                            try:
+                                self.paths[key] = s.Process.exe()
+                            except Exception:
+                                self.paths[key] = None
+                    groups.setdefault(key, (name, []))[1].append(s)
+                except Exception:
+                    continue
+        return groups
+
+    def master(self):
+        """The default output. Looked up again every 2 seconds in case it was switched."""
+        if not self.speaker or time.time() - self.speaker_time > 2:
+            from pycaw.api.endpointvolume import IAudioEndpointVolume as Volume
+            device = self.util.GetDeviceEnumerator().GetDefaultAudioEndpoint(0, 1)
+            self.speaker = device.Activate(Volume._iid_, self.com.CLSCTX_ALL, None).QueryInterface(Volume)
+            self.speaker_time = time.time()
+        return self.speaker
+
+    def snapshot(self):
+        if self.cache and time.time() - self.cache_time < 0.5:
+            return self.cache
+        try:
+            master = self.master()
+            result = {"master": {"v": round(master.GetMasterVolumeLevelScalar(), 3),
+                                 "m": bool(master.GetMute())}, "apps": []}
+        except Exception:
+            self.speaker = None
+            return {"master": None, "apps": []}
+        self.groups, self.groups_time = self.sessions(), time.time()
+        for key, (name, group) in self.groups.items():
+            volumes = [s.SimpleAudioVolume for s in group]
+            result["apps"].append({"id": key, "name": name,
+                                   "v": round(max(v.GetMasterVolume() for v in volumes), 3),
+                                   "m": all(bool(v.GetMute()) for v in volumes)})
+        result["apps"].sort(key=lambda a: (a["id"] == "system", a["name"].lower()))
+        self.cache, self.cache_time = result, time.time()
+        return result
+
+    def change(self, key, level=None, mute=None):
+        self.cache = None
+        # Reuse the app list while a slider moves. Looking it up each time adds delay.
+        if key != "master" and (key not in self.groups or time.time() - self.groups_time > 3):
+            self.groups, self.groups_time = self.sessions(), time.time()
+        if key != "master" and key not in self.groups:
+            raise ValueError("That app is no longer playing sound")
+        try:
+            self.apply(key, level, mute)
+        except Exception:  # the output or app changed, so look again once
+            self.speaker, self.groups, self.groups_time = None, self.sessions(), time.time()
+            if key != "master" and key not in self.groups:
+                raise ValueError("That app is no longer playing sound")
+            self.apply(key, level, mute)
+
+    def apply(self, key, level, mute):
+        if key == "master":
+            master = self.master()
+            if level is not None:
+                master.SetMasterVolumeLevelScalar(level, None)
+            if mute is not None:
+                master.SetMute(mute, None)
+            return
+        for s in self.groups[key][1]:
+            if level is not None:
+                s.SimpleAudioVolume.SetMasterVolume(level, None)
+            if mute is not None:
+                s.SimpleAudioVolume.SetMute(mute, None)
+
+    def shortcut_icon(self, path):
+        from comtypes.persist import IPersistFile
+        from comtypes.shelllink import ShellLink
+        link = self.com.client.CreateObject(ShellLink)
+        link.QueryInterface(IPersistFile).Load(path, 0)
+        icon, index = link.GetIconLocation()
+        icon = os.path.expandvars(icon or "")
+        return (icon, index) if os.path.exists(icon) else (os.path.expandvars(link.GetPath(4)), 0)
+
+
+# ------------------------------------------------------- icons from your own PC
+def png(size, bgra):
+    rows = []
+    for y in range(size):
+        row = bytearray(b"\0")
+        for x in range(size):
+            b, g, r, a = bgra[(y * size + x) * 4:(y * size + x) * 4 + 4]
+            if a and a < 255:  # Windows gives premultiplied colour, PNG wants plain
+                r, g, b = (min(255, c * 255 // a) for c in (r, g, b))
+            row += bytes((r, g, b, a))
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+
+
+def icon_png(path, index=0, size=128):
+    from ctypes import wintypes as w
+    user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    user32.PrivateExtractIconsW.argtypes = [w.LPCWSTR, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                            ctypes.POINTER(w.HICON), ctypes.POINTER(w.UINT), w.UINT, w.UINT]
+    user32.DrawIconEx.argtypes = [w.HDC, ctypes.c_int, ctypes.c_int, w.HICON, ctypes.c_int,
+                                  ctypes.c_int, w.UINT, w.HBRUSH, w.UINT]
+    user32.DestroyIcon.argtypes = [w.HICON]
+    gdi32.CreateCompatibleDC.argtypes, gdi32.CreateCompatibleDC.restype = [w.HDC], w.HDC
+    gdi32.CreateDIBSection.argtypes = [w.HDC, ctypes.c_void_p, w.UINT, ctypes.POINTER(ctypes.c_void_p),
+                                       w.HANDLE, w.DWORD]
+    gdi32.CreateDIBSection.restype = w.HBITMAP
+    gdi32.SelectObject.argtypes, gdi32.SelectObject.restype = [w.HDC, w.HANDLE], w.HANDLE
+    gdi32.DeleteObject.argtypes, gdi32.DeleteDC.argtypes = [w.HANDLE], [w.HDC]
+    icon, ident, bits = w.HICON(), w.UINT(), ctypes.c_void_p()
+    if user32.PrivateExtractIconsW(path, index, size, size, icon, ident, 1, 0) != 1 or not icon:
+        return None
+    header = struct.pack("<IiiHHIIiiII", 40, size, -size, 1, 32, 0, 0, 0, 0, 0, 0)
+    dc = gdi32.CreateCompatibleDC(None)
+    bitmap = gdi32.CreateDIBSection(dc, header, 0, bits, None, 0)
+    old = gdi32.SelectObject(dc, bitmap)
+    try:
+        user32.DrawIconEx(dc, 0, 0, icon, size, size, 0, None, 3)
+        gdi32.GdiFlush()
+        data = bytearray(ctypes.string_at(bits, size * size * 4))
+    finally:
+        gdi32.SelectObject(dc, old)
+        gdi32.DeleteObject(bitmap)
+        gdi32.DeleteDC(dc)
+        user32.DestroyIcon(icon)
+    if not any(data[3::4]):  # old-style icon without transparency data
+        for i in range(0, len(data), 4):
+            data[i + 3] = 255 if any(data[i:i + 3]) else 0
+    return png(size, bytes(data))
+
+
+ICONS = {}
+
+
+def get_icon(kind, key):
+    """kind 'app' = a shortcut name from deck.json, 'mix' = an app in the mixer."""
+    if (kind, key) not in ICONS:
+        image = None
+        try:
+            if kind == "app":
+                link = find_shortcut(key)
+                path, index = AUDIO.call(AUDIO.shortcut_icon, link) if link else (None, 0)
+            else:
+                path, index = (WINDOWS if kind == "win" else AUDIO).paths.get(key), 0
+            image = icon_png(path, index) if path else None
+        except Exception as e:
+            print("No icon for %s: %s" % (key, e))
+        ICONS[(kind, key)] = image
+    return ICONS[(kind, key)]
+
+
+# ---------------------------------------------------------------- buttons
+SHORTCUTS = {}
+
+
+def find_shortcut(name):
+    """Finds <name>.lnk in the Start menu or on the desktop, and remembers it."""
+    if not os.path.exists(SHORTCUTS.get(name) or ""):
+        SHORTCUTS[name] = search_shortcut(name)
+    return SHORTCUTS[name]
+
+
+def search_shortcut(name):
+    env = os.environ.get
+    roots = [os.path.join(env("APPDATA", ""), r"Microsoft\Windows\Start Menu"),
+             os.path.join(env("PROGRAMDATA", ""), r"Microsoft\Windows\Start Menu"),
+             os.path.join(env("USERPROFILE", ""), "Desktop"),
+             os.path.join(env("OneDrive", ""), "Desktop") if env("OneDrive") else "",
+             os.path.join(env("PUBLIC", ""), "Desktop")]
+    for root in roots:
+        if root and os.path.isdir(root):
+            for folder, _, files in os.walk(root):
+                for f in files:
+                    if f.lower() == name.lower() + ".lnk":
+                        return os.path.join(folder, f)
+    return None
+
+
+def file_description(path):
+    """The name a program gives itself, such as "Notepad" for notepad.exe."""
+    api = ctypes.WinDLL("version")
+    size = api.GetFileVersionInfoSizeW(path, None)
+    data = ctypes.create_string_buffer(size or 1)
+    if not size or not api.GetFileVersionInfoW(path, 0, size, data):
+        return ""
+    value, length = ctypes.c_void_p(), ctypes.c_uint()
+    if not api.VerQueryValueW(data, "\\VarFileInfo\\Translation", ctypes.byref(value), ctypes.byref(length)):
+        return ""
+    language, codepage = struct.unpack("<HH", ctypes.string_at(value, 4))
+    if not api.VerQueryValueW(data, "\\StringFileInfo\\%04x%04x\\FileDescription" % (language, codepage),
+                              ctypes.byref(value), ctypes.byref(length)) or not length.value:
+        return ""
+    return ctypes.wstring_at(value).strip()
+
+
+class Windows(threading.Thread):
+    """The programs open on the PC: the same windows Alt+Tab shows."""
+    HIDE = {"textinputhost", "searchhost", "searchapp", "startmenuexperiencehost", "shellexperiencehost",
+            "lockapp", "nvidia overlay", "nvidia share", "widgets", "pythonw"}
+    HIDE_CLASS = {"Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow"}
+    BROWSERS = {"chrome": " - Google Chrome", "msedge": " - Microsoft\u200b Edge", "brave": " - Brave"}
+    LABEL = dict(NAMES, explorer="Files")
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        from ctypes import wintypes as w
+        self.w, self.items, self.order, self.paths, self.programs = w, [], [], {}, {}
+        self.alive = set()
+        self.user = u = ctypes.WinDLL("user32")
+        for name in ("GetForegroundWindow", "GetWindow"):
+            getattr(u, name).restype = w.HWND
+        u.GetWindow.argtypes = [w.HWND, w.UINT]
+        u.GetWindowLongW.argtypes = [w.HWND, ctypes.c_int]
+        u.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.POINTER(w.DWORD)]
+        for name in ("IsWindow", "IsWindowVisible", "IsIconic", "SetForegroundWindow"):
+            getattr(u, name).argtypes = [w.HWND]
+        u.GetWindowTextW.argtypes = u.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
+        u.ShowWindow.argtypes = u.ShowWindowAsync.argtypes = [w.HWND, ctypes.c_int]
+        self.proto = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+        u.EnumWindows.argtypes = [self.proto, w.LPARAM]
+        self.start()
+
+    def run(self):
+        last = None
+        while True:
+            try:
+                self.items = self.look()
+            except Exception as e:
+                if str(e) != last:
+                    last = str(e)
+                    print("Open windows:", e)
+            time.sleep(0.4)
+
+    def path_of(self, pid):
+        kernel, w = ctypes.WinDLL("kernel32", use_last_error=True), self.w
+        kernel.OpenProcess.restype = w.HANDLE
+        kernel.CloseHandle.argtypes = [w.HANDLE]
+        kernel.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
+        handle = kernel.OpenProcess(0x1000, False, pid)  # basic information only
+        if not handle:
+            raise OSError("no access to program %d" % pid)
+        try:
+            path, size = ctypes.create_unicode_buffer(1024), w.DWORD(1024)
+            if not kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
+                raise OSError("no path for program %d" % pid)
+            return path.value
+        finally:
+            kernel.CloseHandle(handle)
+
+    def program(self, pid):
+        if pid not in self.programs:
+            path = self.path_of(pid)
+            stem = os.path.splitext(os.path.basename(path))[0]
+            key = stem.lower()
+            self.paths[key] = path
+            self.programs[pid] = (key, self.LABEL.get(key) or file_description(path) or stem)
+        return self.programs[pid]
+
+    def look(self):
+        u, found = self.user, []
+
+        def check(hwnd, _):
+            if not u.IsWindowVisible(hwnd):
+                return True
+            style = u.GetWindowLongW(hwnd, -20)
+            if style & 0x80 or (u.GetWindow(hwnd, 4) and not style & 0x40000):  # tool or child window
+                return True
+            text = ctypes.create_unicode_buffer(300)
+            u.GetWindowTextW(hwnd, text, 300)
+            title = text.value.strip()
+            u.GetClassNameW(hwnd, text, 300)
+            if title and text.value not in self.HIDE_CLASS:
+                hidden = ctypes.c_int(0)  # Windows keeps some Store apps "open" but invisible
+                try:
+                    ctypes.WinDLL("dwmapi").DwmGetWindowAttribute(self.w.HWND(hwnd), 14, ctypes.byref(hidden), 4)
+                except (OSError, AttributeError):
+                    pass
+                if not hidden.value:
+                    found.append((hwnd, title))
+            return True
+        u.EnumWindows(self.proto(check), 0)
+        front, apps = u.GetForegroundWindow(), {}
+        self.programs = {p: v for p, v in self.programs.items() if p in self.alive}
+        self.alive = set()
+        for hwnd, title in found:
+            pid = self.w.DWORD()
+            u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            try:
+                self.alive.add(pid.value)
+                key, name = self.program(pid.value)
+            except Exception:
+                continue
+            if key in self.HIDE:
+                continue
+            kind, icon = "win", key
+            if key == "applicationframehost":  # Store apps share one program
+                name = title.split(" - ")[-1]
+            elif key in self.BROWSERS and not title.endswith((self.BROWSERS[key], "Edge")):
+                name = "YouTube Music" if "YouTube Music" in title else title  # a site installed as an app
+                if find_shortcut(name):
+                    kind, icon = "app", name
+            apps[hwnd] = {"id": str(hwnd), "name": name, "k": kind, "n": icon, "title": title,
+                          "on": hwnd == front and not u.IsIconic(hwnd)}
+        names = [a["name"] for a in apps.values()]
+        for app in apps.values():
+            title = app.pop("title")
+            if names.count(app["name"]) > 1:  # several windows of one program: tell them apart
+                for end in (" - " + app["name"], " \u2013 " + app["name"], *self.BROWSERS.values()):
+                    if title.lower().endswith(end.lower()):
+                        title = title[:-len(end)]
+                app["name"] = title or app["name"]
+            app["name"] = app["name"][:60]
+        # New windows join at the front. Switching between windows doesn't move them around.
+        self.order = [h for h in apps if h not in self.order] + [h for h in self.order if h in apps]
+        return [apps[h] for h in self.order[:40]]
+
+    def switch(self, ident):
+        """Like clicking it on the taskbar: brings it forward, or minimises it if it's in front."""
+        if ident not in [i["id"] for i in self.items]:
+            raise ValueError("That window has closed")
+        hwnd, u = int(ident), self.user
+        if u.IsIconic(hwnd):
+            u.ShowWindowAsync(hwnd, 9)
+        elif u.GetForegroundWindow() == hwnd:
+            u.ShowWindowAsync(hwnd, 6)
+            return
+        press("alt")  # Windows only lets a program change focus right after input
+        u.SetForegroundWindow(hwnd)
+
+
+def focus_window(title):
+    """Brings an open window to the front. True if one was found."""
+    from ctypes import wintypes as w
+    user32, found = ctypes.WinDLL("user32"), []
+    proto = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+
+    def check(hwnd, _):
+        text = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(w.HWND(hwnd), text, 300)
+        if user32.IsWindowVisible(w.HWND(hwnd)) and title.lower() in text.value.lower():
+            found.append(hwnd)
+            return False
+        return True
+    user32.EnumWindows(proto(check), 0)
+    if not found:
+        return False
+    hwnd = w.HWND(found[0])
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)
+    press("alt")  # Windows only lets a program change focus right after input
+    user32.SetForegroundWindow(hwnd)
+    return True
+
+
+def browser_path():
+    import winreg
+    for exe in ("chrome.exe", "msedge.exe"):
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths" + "\\" + exe
+                path = winreg.QueryValue(root, key).strip('"')
+                if os.path.exists(path):
+                    return path
+            except OSError:
+                pass
+    return None
+
+
+def launch_behind(button):
+    """Opens an app without leaving it in front of what you are doing."""
+    from ctypes import wintypes as w
+    user32 = ctypes.WinDLL("user32")
+    user32.GetForegroundWindow.restype = w.HWND
+    user32.SetForegroundWindow.argtypes = [w.HWND]
+    before, link, browser = user32.GetForegroundWindow(), find_shortcut(button["app"]), browser_path()
+    if link:
+        os.startfile(link)
+    elif browser:
+        subprocess.Popen([browser, "--app=" + button["open"]])
+    else:
+        os.startfile(button["open"])
+
+    def put_back():
+        end = time.time() + 10
+        while before and time.time() < end:
+            time.sleep(0.1)
+            now = user32.GetForegroundWindow()
+            if now and now != before:
+                name = ctypes.create_unicode_buffer(80)
+                user32.GetClassNameW(w.HWND(now), name, 80)
+                if name.value.startswith("Chrome_WidgetWin"):
+                    press("alt")
+                    user32.SetForegroundWindow(before)
+                    return
+    threading.Thread(target=put_back, daemon=True).start()
+
+
+def launch_app(button):
+    if button.get("background"):
+        return None if MUSIC.here() else launch_behind(button)
+    if button.get("focus") and focus_window(button["focus"]):
+        return
+    link = find_shortcut(button["app"])
+    if link:
+        return os.startfile(link)
+    if button.get("open"):
+        return os.startfile(os.path.expandvars(button["open"]))
+    raise ValueError("Couldn't find %s on this PC" % button["app"])
+
+
+def act(button):
+    if "app" in button:
+        launch_app(button)
+    elif "keys" in button:
+        press(button["keys"])
+    elif "open" in button:
+        os.startfile(os.path.expandvars(button["open"]))
+    elif "run" in button:
+        subprocess.Popen([os.path.expandvars(a) for a in button["run"]])
+
+
+def load_config():
+    with open(CONFIG, encoding="utf-8-sig") as f:
+        config = json.load(f)
+    for name, buttons in config["pages"].items():
+        for b in buttons:
+            where = "%s, button '%s'" % (name, b.get("label", "?"))
+            if "keys" in b:
+                try:
+                    parse_combo(b["keys"])
+                except ValueError as e:
+                    raise ValueError("%s: %s" % (where, e))
+            if "run" in b and not isinstance(b["run"], list):
+                raise ValueError(where + ": run must be a list")
+    return config
+
+
+def get_token():
+    if os.path.exists(TOKEN_FILE):
+        with open(TOKEN_FILE) as f:
+            token = f.read().strip()
+        if token:
+            return token
+    token = "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(10))
+    with open(TOKEN_FILE, "w") as f:
+        f.write(token)
+    return token
+
+
+# ------------------------------------------------------------- what's playing
+class NowPlaying(threading.Thread):
+    """Asks Windows what is playing: the same source as the volume pop-up."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.info, self.art, self.error, self.hurry = None, None, None, 0
+        self.loop = self.session = None
+        self.start()
+
+    def run(self):
+        try:
+            from winrt.runtime import MTA, init_apartment
+            init_apartment(MTA)
+            from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
+            self.manager = GlobalSystemMediaTransportControlsSessionManager
+            asyncio.run(self.watch())
+        except Exception as e:
+            self.error = "%s: %s" % (type(e).__name__, e)
+            print("Song info is off:", self.error)
+
+    async def watch(self):
+        self.loop = asyncio.get_running_loop()
+        manager = await self.manager.request_async()
+        key, covers = None, []
+        while True:
+            try:
+                sessions = list(manager.get_sessions())
+                playing = [s for s in sessions if int(s.get_playback_info().playback_status) == 4]
+                session = playing[0] if playing else manager.get_current_session()
+                self.session = session
+                props = await session.try_get_media_properties_async() if session else None
+                if not props or not props.title:
+                    self.info, key = None, None
+                else:
+                    if key != (props.title, props.artist):
+                        key, self.art = (props.title, props.artist), None
+                        covers = [time.time() + t for t in (0, 0.4, 1, 2, 4)]
+                    if covers and time.time() >= covers[0]:  # browsers often deliver the cover late
+                        covers.pop(0)
+                        self.art = await self.cover(props.thumbnail) or self.art
+                    t = session.get_timeline_properties()
+                    art = self.art
+                    self.info = {"title": props.title, "artist": props.artist, "playing": bool(playing),
+                                 "pos": t.position.total_seconds(), "dur": t.end_time.total_seconds(),
+                                 "at": t.last_updated_time.timestamp(),
+                                 "art": hashlib.md5(art).hexdigest() if art else ""}
+            except Exception as e:
+                self.info = None
+                if str(e) != self.error:
+                    self.error = str(e)
+                    print("Song info:", e)
+            await asyncio.sleep(0.05 if time.time() < self.hurry else 0.25)
+
+    async def cover(self, reference):
+        if not reference:
+            return None
+        from winrt.windows.storage.streams import DataReader
+        stream = await reference.open_read_async()
+        size = min(int(stream.size), 8000000)
+        if not size:
+            return None
+        reader = DataReader(stream.get_input_stream_at(0))
+        await reader.load_async(size)
+        data = bytearray(size)
+        reader.read_bytes(data)
+        return bytes(data)
+
+    def seek(self, seconds):
+        async def move():
+            if not self.session:
+                return False
+            return await self.session.try_change_playback_position_async(int(seconds * 10000000))
+        if not self.loop or not self.info:
+            raise ValueError("Nothing is playing")
+        self.hurry = time.time() + 2
+        if not asyncio.run_coroutine_threadsafe(move(), self.loop).result(timeout=4):
+            raise ValueError("This player doesn't allow skipping to a time")
+
+    def state(self):
+        info = self.info
+        if not info:
+            return None
+        info = dict(info)
+        at = info.pop("at")
+        if info["playing"] and at > 0:
+            info["pos"] += max(0, time.time() - at)
+        info["pos"] = min(info["pos"], info["dur"]) if info["dur"] > 0 else 0
+        return info
+
+
+# ------------------------------------------------- video from the browser add-on
+class Video:
+    def __init__(self):
+        self.cond, self.frame, self.seq = threading.Condition(), None, 0
+        self.ready_at = self.watched_at = 0
+        self.width = 320
+
+    def receive(self, data):
+        with self.cond:
+            if data.get("ready"):
+                self.ready_at = time.time()
+            if data.get("image"):
+                image = base64.b64decode(data["image"])
+                if image[:2] == b"\xff\xd8":
+                    self.frame, self.seq = image, self.seq + 1
+                    self.cond.notify_all()
+        return {"want": time.time() - self.watched_at < 3, "width": self.width}
+
+    def available(self):
+        return time.time() - self.ready_at < 3
+
+    def next(self, after, width=320):
+        self.width = width
+        self.watched_at = time.time()
+        with self.cond:
+            self.cond.wait_for(lambda: self.seq > after, timeout=2)
+            return self.frame if self.seq > after else None
+
+
+# ---------------------------------------------- YouTube Music, through the add-on
+class Music:
+    """The iPad asks, the add-on in your signed-in YouTube Music page answers."""
+
+    def __init__(self):
+        self.cond, self.jobs, self.count, self.cache = threading.Condition(), {}, 0, {}
+        self.session, self.seen_at, self.waiting = None, 0, 0
+        self.volume, self.want, self.set_at = None, None, 0
+
+    def here(self):
+        return self.waiting > 0 or time.time() - self.seen_at < 4
+
+    def sound(self):
+        """The volume slider inside YouTube Music itself: {"v": 0 to 1, "m": muted}."""
+        return self.volume if self.volume and self.here() else None
+
+    def change(self, **what):
+        with self.cond:
+            if not self.volume:
+                raise RuntimeError("YouTube Music isn't open on your PC")
+            self.volume = dict(self.volume, **what)
+            self.want, self.set_at = dict(self.want or {}, **what), time.time()
+            self.cond.notify_all()
+
+    def poll(self, data):
+        """The add-on waits here for the next job. A reloaded page takes over unfinished ones."""
+        with self.cond:
+            session = str(data.get("session"))
+            if "volume" in data:
+                if session == self.session and time.time() - self.set_at > 1:
+                    self.volume = {"v": max(0.0, min(1.0, float(data["volume"]["v"]))), "m": bool(data["volume"]["m"])}
+                return {}
+            answer = data.get("answer")
+            if answer and answer.get("id") in self.jobs:
+                self.jobs[answer["id"]]["result"] = answer
+            self.session, self.seen_at = session, time.time()
+            self.cond.notify_all()
+            if data.get("last"):
+                return {}
+            self.waiting += 1
+            try:
+                end = time.time() + 15
+                while self.session == session and time.time() < end:
+                    if self.want:
+                        want, self.want = self.want, None
+                        return dict(want, do="volume")
+                    for job in self.jobs.values():
+                        if job["result"] is None and job["sent"] != session:
+                            job["sent"] = session
+                            return job["ask"]
+                    self.cond.wait(end - time.time())
+                return {}
+            finally:
+                self.waiting -= 1
+                if self.session == session:
+                    self.seen_at = time.time()
+
+    def ask(self, **ask):
+        with self.cond:
+            self.count += 1
+            job = self.jobs[self.count] = {"ask": dict(ask, id=self.count), "result": None, "sent": None}
+            self.cond.notify_all()
+            try:
+                self.cond.wait_for(lambda: job["result"] is not None, timeout=10)
+            finally:
+                del self.jobs[job["ask"]["id"]]
+        if job["result"] is None:
+            raise RuntimeError("YouTube Music on your PC didn't answer")
+        if job["result"].get("error"):
+            raise RuntimeError(job["result"]["error"])
+        return job["result"]
+
+    def page(self, kind, key):
+        cached = self.cache.get((kind, key))
+        if cached and time.time() - cached[0] < 300:
+            return cached[1]
+        result = self.ask(do="page", kind=kind, key=key)
+        if result.get("shelves"):
+            if len(self.cache) > 60:
+                self.cache.clear()
+            self.cache[(kind, key)] = (time.time(), result)
+        return result
+
+
+# ------------------------------------------------- Peace, the equalizer program
+def ini_text(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    for code in ("utf-16",) if data[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "mbcs"):
+        try:
+            return data.decode(code)
+        except (UnicodeDecodeError, LookupError):
+            pass
+    return data.decode("latin-1")
+
+
+def eq_curve(text):
+    """The shape of a saved equalizer: how much it lifts or lowers, from 20 Hz to 20 kHz."""
+    parts, now = {}, {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            now = parts.setdefault(line.strip("[]").lower(), {})
+        elif "=" in line:
+            key, value = line.split("=", 1)
+            now[re.sub(r"\D", "", key)] = value.strip()
+    bands = []
+    for n, gain in parts.get("gains", {}).items():
+        try:
+            bands.append((float(parts["frequencies"][n]), float(gain),
+                          float(parts.get("qualities", {}).get(n, 1.41)), parts.get("filters", {}).get(n)))
+        except (KeyError, ValueError):
+            continue
+    curve = []
+    for i in range(28):
+        level = 0.0
+        for centre, gain, q, kind in bands:
+            s, a = 1j * 20 * 1000 ** (i / 27) / max(centre, 1), 10 ** (gain / 40)
+            k = a ** 0.5 / 0.7
+            if kind == "14":    # low shelf
+                h = a * (s * s + k * s + a) / (a * s * s + k * s + 1)
+            elif kind == "15":  # high shelf
+                h = a * (a * s * s + k * s + 1) / (s * s + k * s + a)
+            else:
+                h = (s * s + s * a / q + 1) / (s * s + s / (a * q) + 1)
+            level += 20 * math.log10(max(abs(h), 1e-6))
+        curve.append(round(level, 1))
+    return curve
+
+
+class Peace(threading.Thread):
+    """Lists the saved equalizer configurations and tells Peace to switch between them."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        from ctypes import wintypes as w
+        self.w, self.state, self.count, self.curves = w, None, 0, {}
+        self.folder = os.path.expandvars(r"%ProgramFiles%\EqualizerAPO\config")
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\EqualizerAPO", 0,
+                                winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
+                self.folder = winreg.QueryValueEx(key, "ConfigPath")[0]
+        except (OSError, ImportError):
+            pass
+        self.user = u = ctypes.WinDLL("user32", use_last_error=True)
+        u.FindWindowW.restype, u.FindWindowW.argtypes = w.HWND, [w.LPCWSTR, w.LPCWSTR]
+        u.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, ctypes.c_void_p, w.UINT, w.UINT,
+                                          ctypes.POINTER(ctypes.c_size_t)]
+        self.start()
+
+    def run(self):
+        while True:
+            self.look()
+            time.sleep(0.5)
+
+    def look(self):
+        try:
+            names = []
+            for f in os.scandir(self.folder):
+                name, kind = os.path.splitext(f.name)
+                if kind.lower() == ".peace" and name != "Last Configuration":
+                    stamp = f.stat().st_mtime_ns
+                    if self.curves.get(name, (0,))[0] != stamp:
+                        self.curves[name] = (stamp, eq_curve(ini_text(f.path)))
+                    names.append(name)
+            on = re.search(r"(?m)^Selected Configuration=(.*?)\s*$", ini_text(os.path.join(self.folder, "peace.ini")))
+            names.sort(key=str.lower)
+            self.state = {"list": [{"n": n, "c": self.curves[n][1]} for n in names], "on": on.group(1) if on else ""}
+        except OSError:  # not installed, or a file was being written just now
+            if not os.path.exists(os.path.join(self.folder, "Peace.exe")):
+                self.state = None
+
+    def send(self, message, number, data=None):
+        """Peace's own remote control. None: Peace isn't running, 0: Windows blocked the message."""
+        window = self.user.FindWindowW(None, "Peace window messages")
+        if not window:
+            return None
+        answer = ctypes.c_size_t()
+        done = self.user.SendMessageTimeoutW(window, message, number, data, 2, 4000, ctypes.byref(answer))
+        return ctypes.c_int(answer.value & 0xFFFFFFFF).value if done else 0
+
+    def switch(self, name):
+        class Copy(ctypes.Structure):
+            _fields_ = [("kind", ctypes.c_size_t), ("size", self.w.DWORD), ("text", ctypes.c_void_p)]
+        text = ctypes.create_unicode_buffer(name)
+        copy = Copy(0, ctypes.sizeof(text), ctypes.cast(text, ctypes.c_void_p))
+        return self.send(0x4A, 0, ctypes.addressof(copy))
+
+    def command(self, *words):
+        os.startfile(os.path.join(self.folder, "Peace.exe"), "open", " ".join('"%s"' % x for x in words), self.folder)
+
+    def choose(self, name):
+        if name not in [x["n"] for x in (self.state or {"list": []})["list"]]:
+            raise ValueError("That equalizer isn't saved in Peace any more")
+        self.count += 1
+        mine, end, asked = self.count, time.time() + 11, False
+        while time.time() < end and mine == self.count:  # a newer tap takes over
+            if asked:
+                self.look()
+                if self.state and self.state["on"] == name:
+                    return
+                time.sleep(0.2)
+                continue
+            answer = self.switch(name)
+            if answer == 1:
+                return self.look()
+            if answer in (None, 0):  # start Peace in the tray with this one, or pass it on
+                self.command(name, "start", "hide", "silent")
+                asked = True
+            elif answer == -2:
+                raise RuntimeError("Close Peace's settings window on the PC first")
+            elif answer == -6:
+                raise RuntimeError("Peace couldn't find " + name)
+            else:
+                time.sleep(0.15)  # still busy with the last switch
+        if mine == self.count:
+            raise RuntimeError("Peace on your PC didn't answer")
+
+    def show(self):
+        for _ in range(25):
+            answer = self.send(0x8001, 0)
+            if answer in (1, 2):
+                return
+            if answer in (None, 0):
+                break
+            time.sleep(0.15)
+        os.startfile(os.path.join(self.folder, "Peace.exe"), "open", "", self.folder)
+
+
+# --------------------------------------------------------------- news headlines
+class News(threading.Thread):
+    """Headlines for the topics in deck.json, from Google News, checked every 5 minutes."""
+    SECTIONS = {"world": "WORLD", "nation": "NATION", "business": "BUSINESS", "technology": "TECHNOLOGY",
+                "entertainment": "ENTERTAINMENT", "sport": "SPORTS", "science": "SCIENCE", "health": "HEALTH"}
+    # Stories nobody would call news: puzzle answers, codes, shopping and listicles.
+    SKIP = re.compile(r"\b(wordle|answers?|quiz|horoscope|promo|coupon|codes?|deals?|"
+                      r"how to watch|odds|giveaway)\b", re.I)
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.items, self.version, self.used, self.next_at = [], "", None, 0
+        self.start()
+
+    def run(self):
+        while True:
+            try:
+                setting = load_config().get("news") or {}
+                if setting != self.used or time.time() > self.next_at:
+                    self.used = setting
+                    self.update(setting)
+            except Exception as e:
+                print("News:", e)
+                self.next_at = time.time() + 60
+            time.sleep(3)
+
+    def update(self, setting):
+        topics, lists, failed = setting.get("topics") or [], [], False
+        for topic in topics[:12]:
+            try:
+                lists.append(self.fetch(topic, setting.get("region", "US")))
+            except Exception as e:  # keep that topic's last headlines
+                failed = True
+                print("News, %s: %s" % (self.name(topic), e))
+                lists.append([i for i in self.items if i["topic"] == self.name(topic)])
+        items, seen = [], set()
+        for turn in range(5):  # take turns, so one busy topic can't fill the rail
+            for stories in lists:
+                if turn < len(stories):
+                    key = re.sub(r"\W+", "", stories[turn]["title"].lower())[:60]
+                    if key not in seen:
+                        seen.add(key)
+                        items.append(stories[turn])
+        self.items = items
+        self.version = hashlib.md5(json.dumps(items).encode()).hexdigest()[:10]
+        self.next_at = time.time() + (60 if failed else 300)
+
+    @staticmethod
+    def name(topic):
+        return topic["name"] if isinstance(topic, dict) else topic
+
+    def fetch(self, topic, region):
+        name = self.name(topic)
+        words = topic.get("search") if isinstance(topic, dict) else None
+        section = None if words else self.SECTIONS.get(name.lower())
+        path = ("headlines/section/topic/%s?" % section if section else
+                "search?q=%s&" % quote((words or '"%s"' % name) + " when:2d"))
+        url = "https://news.google.com/rss/%shl=en-%s&gl=%s&ceid=%s:en" % (path, region, region, region)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}),
+                                    timeout=12) as answer:
+            root = ET.fromstring(answer.read(3000000))
+        stories = []
+        for item in root.iter("item"):
+            title, source = item.findtext("title", "").strip(), item.findtext("source", "").strip()
+            if source and title.endswith(" - " + source):
+                title = title[:-len(source) - 3].strip()
+            at = email.utils.mktime_tz(email.utils.parsedate_tz(item.findtext("pubDate")))
+            if title and not self.SKIP.search(title) and time.time() - at < 172800:
+                stories.append({"topic": name, "title": title[:180], "source": source, "at": int(at)})
+        today = [i for i in stories if time.time() - i["at"] < 86400]
+        return (today or stories)[:5]
+
+
+class Weather(threading.Thread):
+    """Temperature for the place in deck.json, from Open-Meteo, every 10 minutes."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.now = None
+        self.start()
+
+    def run(self):
+        used, next_at, good_at = None, 0, 0
+        while True:
+            try:
+                place = load_config().get("weather")
+                if place != used or time.time() > next_at:
+                    used, next_at = place, time.time() + 600
+                    if place:
+                        self.now, good_at = self.fetch(place), time.time()
+                    else:
+                        self.now = None
+            except Exception as e:
+                print("Weather:", e)
+                next_at = time.time() + 60
+                if time.time() - good_at > 7200:  # an old temperature is worse than none
+                    self.now = None
+            time.sleep(3)
+
+    def fetch(self, place):
+        url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=auto&forecast_days=1"
+               "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
+               % (float(place["latitude"]), float(place["longitude"])))
+        with urllib.request.urlopen(url, timeout=12) as answer:
+            data = json.loads(answer.read(100000))
+        code, now, day = data["current"]["weather_code"], data["current"], data["daily"]
+        sky = ("clear" if code <= 1 else "partly" if code == 2 else "cloud" if code == 3 else "fog" if code < 50
+               else "storm" if code >= 95 else "rain")
+        return {"t": round(now["temperature_2m"]), "sky": sky, "day": bool(now["is_day"]),
+                "hi": round(day["temperature_2m_max"][0]), "lo": round(day["temperature_2m_min"][0])}
+
+
+PICTURES = {}
+
+
+def get_picture(url):
+    """Fetches cover art for the iPad as JPEG. Only from Google's picture servers."""
+    if not re.match(r"https://(lh3\.googleusercontent\.com|yt3\.(ggpht|googleusercontent)\.com|"
+                    r"i\.ytimg\.com|www\.gstatic\.com)/", url):
+        raise ValueError("not a cover picture")
+    if url not in PICTURES:
+        small = re.sub(r"=[wsh]\d+[^/]*$", "=w160-h160-l80-rj", url)
+        with urllib.request.urlopen(urllib.request.Request(small, headers={"Accept": "image/jpeg,image/png"}),
+                                    timeout=8) as answer:
+            data, kind = answer.read(2000000), answer.headers.get_content_type()
+        if len(PICTURES) > 500:
+            PICTURES.clear()
+        PICTURES[url] = (data, kind if kind.startswith("image/") else "image/jpeg")
+    return PICTURES[url]
+
+
+# ---------------------------------------------------------------- web server
+def read_state():
+    state = {"version": str(os.stat(CONFIG).st_mtime_ns), "design": str(os.stat(PAGE_FILE).st_mtime_ns),
+             "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": WINDOWS.items,
+             "peace": PEACE.state, "ytm": MUSIC.sound()}
+    try:
+        state["mix"] = AUDIO.call(AUDIO.snapshot)
+    except Exception as e:
+        state["mix"], state["mixError"] = None, str(e)
+    # The tag changes when anything worth redrawing does. The iPad counts seconds by itself.
+    still = dict(state, now={k: v for k, v in (NOW.info or {}).items()})
+    state["tag"] = hashlib.md5(json.dumps(still, sort_keys=True).encode()).hexdigest()[:12]
+    return state
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 65
+    disable_nagle_algorithm = True
+    seen = {}
+
+    def reply(self, code, body, kind="application/json; charset=utf-8", cache="no-store"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self._headers_buffer.append(b"\r\n")  # headers and body in one packet
+        self.wfile.write(b"".join(self._headers_buffer) + data)
+        self._headers_buffer = []
+
+    def route(self):
+        url = urlsplit(self.path)
+        parts = url.path.strip("/").split("/")
+        if not secrets.compare_digest(parts[0].encode(), TOKEN.encode()):
+            return None, {}
+        return "/".join(parts[1:]), {k: v[0] for k, v in parse_qs(url.query).items()}
+
+    def clip(self):
+        """The silent clip that keeps the iPad awake. Safari asks for it in pieces."""
+        with open(os.path.join(HERE, "awake.mp4"), "rb") as f:
+            data = f.read()
+        part = re.match(r"bytes=(\d+)-(\d*)$", self.headers.get("Range") or "")
+        first = min(int(part[1]), len(data) - 1) if part else 0
+        last = min(int(part[2]), len(data) - 1) if part and part[2] else len(data) - 1
+        self.send_response(206 if part else 200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(last - first + 1))
+        if part:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (first, last, len(data)))
+        self.end_headers()
+        self.wfile.write(data[first:last + 1])
+
+    def do_GET(self):
+        path, q = self.route()
+        try:
+            if path == "":
+                with open(PAGE_FILE, "rb") as f:
+                    self.reply(200, f.read(), "text/html; charset=utf-8")
+            elif path == "config":
+                pages = {n: [{k: b[k] for k in ("label", "icon", "app", "background", "card") if k in b} for b in bs]
+                         for n, bs in load_config()["pages"].items()}
+                self.reply(200, {"pages": pages, "version": str(os.stat(CONFIG).st_mtime_ns)})
+            elif path == "state":
+                # Hold the request until something changes, so the iPad hears at once.
+                end = time.time() + 6
+                state = read_state()
+                while q.get("since") == state["tag"] and time.time() < end:
+                    time.sleep(0.05)
+                    state = read_state()
+                self.reply(200, state)
+            elif path == "awake.mp4":
+                self.clip()
+            elif path == "awake":  # an empty answer: the iPad stays on the page it has
+                self.reply(204, b"")
+            elif path == "news":
+                self.reply(200, {"version": NEWS.version, "items": NEWS.items, "now": int(time.time())})
+            elif path == "music":
+                self.reply(200, MUSIC.page(q["k"], q.get("q", "")))
+            elif path == "pic":
+                data, kind = get_picture(q["u"])
+                self.reply(200, data, kind, "max-age=86400")
+            elif path == "art" and NOW.art:
+                self.reply(200, NOW.art, "image/png" if NOW.art[:4] == b"\x89PNG" else "image/jpeg")
+            elif path == "frame":
+                who = self.client_address[0]
+                frame = VIDEO.next(self.seen.get(who, 0), 640 if q.get("w") == "640" else 320)
+                self.seen[who] = VIDEO.seq
+                self.reply(200, frame, "image/jpeg") if frame else self.reply(404, {"error": "no video"})
+            elif path == "icon" and (image := get_icon(q.get("k"), q.get("n"))):
+                self.reply(200, image, "image/png", "max-age=86400")
+            else:
+                self.reply(404, {"error": "not found"})
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
+        except Exception as e:
+            self.reply(500, {"error": str(e)})
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 3000000:
+            self.close_connection = True
+            return self.reply(413, {"error": "too big"})
+        body = self.rfile.read(length)
+        try:
+            # The browser add-on. Only this PC, and only an extension: websites can't fake Origin.
+            if self.path in ("/local/video", "/local/music"):
+                if (self.client_address[0] != "127.0.0.1"
+                        or not self.headers.get("Origin", "").startswith("chrome-extension://")):
+                    return self.reply(403, {"error": "not allowed"})
+                return self.reply(200, (VIDEO.receive if self.path == "/local/video" else MUSIC.poll)(json.loads(body)))
+            path, q = self.route()
+            if path == "quit" and self.client_address[0] == "127.0.0.1":
+                self.reply(200, {"ok": True})
+                threading.Timer(0.2, os._exit, [0]).start()
+                return
+            if path == "press":
+                if q["v"] != str(os.stat(CONFIG).st_mtime_ns):
+                    return self.reply(409, {"error": "Buttons changed, tap again"})
+                index = int(q["i"])
+                if index < 0:
+                    raise IndexError("bad button")
+                act(load_config()["pages"][q["p"]][index])
+            elif path == "media" and q.get("k") in ("previous", "playpause", "next"):
+                NOW.hurry = time.time() + 2
+                press(q["k"])
+            elif path == "play":
+                if not all(re.fullmatch(r"[\w-]{0,100}", q.get(k, "")) for k in "vl"):
+                    raise ValueError("bad song")
+                NOW.hurry = time.time() + 6
+                MUSIC.ask(do="play", video=q.get("v", ""), list=q.get("l", ""))
+            elif path == "window":
+                WINDOWS.switch(q["id"])
+            elif path == "seek":
+                NOW.seek(max(0.0, float(q["t"])))
+            elif path == "volume" and q["id"] == "ytmusic":
+                MUSIC.change(v=max(0.0, min(1.0, float(q["v"]))), **({"m": False} if float(q["v"]) else {}))
+            elif path == "mute" and q["id"] == "ytmusic":
+                MUSIC.change(m=q["on"] == "1")
+            elif path == "peace":
+                PEACE.choose(q["n"]) if q.get("n") else PEACE.show()
+            elif path == "awake":  # how the iPad is being kept awake, for the log
+                print("iPad screen:", re.sub(r"[^\w .:;,()/-]", "", q.get("s", ""))[:200])
+            elif path == "volume":
+                AUDIO.call(AUDIO.change, q["id"], max(0.0, min(1.0, float(q["v"]))), None)
+            elif path == "mute":
+                AUDIO.call(AUDIO.change, q["id"], None, q["on"] == "1")
+            else:
+                return self.reply(404, {"error": "not found"})
+            self.reply(200, {"ok": True})
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
+        except Exception as e:
+            print("Button failed:", e)
+            self.reply(500, {"error": str(e)})
+
+    def log_message(self, *args):
+        pass
+
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.0.2.1", 80))  # sends nothing, just picks the active adapter
+        return s.getsockname()[0]
+    except OSError:
+        return "YOUR-PC-IP"
+    finally:
+        s.close()
+
+
+def running():
+    with socket.socket() as c:
+        c.settimeout(1)
+        return c.connect_ex(("127.0.0.1", PORT)) == 0
+
+
+def stop_running():
+    """Ends a deck that is already running. True once the port is free."""
+    if not running():
+        return True
+    import urllib.request
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener.open("http://127.0.0.1:%d/%s/quit" % (PORT, get_token()), b"", timeout=5).read()
+    except OSError:
+        pass
+    for _ in range(20):
+        if not running():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def fail(message):
+    """There is no window to print in, so problems get a pop-up."""
+    print(message)
+    ctypes.windll.user32.MessageBoxW(None, message, "iPad Deck", 0x10)
+    os._exit(1)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False  # on Windows, reuse would let two decks run at once
+
+
+def main():
+    global TOKEN, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE
+    if not stop_running():
+        fail("An older deck is still running.\n\nClose its black window, then start the deck again.")
+    if "--stop" in sys.argv:
+        return
+    sys.stdout = sys.stderr = open(os.path.join(HERE, "deck.log"), "w", encoding="utf-8", buffering=1)
+    TOKEN = get_token()
+    try:
+        config = load_config()
+    except Exception as e:
+        fail("Problem in deck.json:\n\n%s: %s" % (type(e).__name__, e))
+    AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS = ComWorker(), NowPlaying(), Video(), Music(), News(), Weather(), Windows()
+    PEACE = Peace()
+    AUDIO.ready.wait(20)
+    if AUDIO.error:
+        print("Volume control is off:", AUDIO.error)
+    server = Server(("0.0.0.0", PORT), Handler)
+    for buttons in config["pages"].values():
+        for b in buttons:
+            if "app" in b:
+                find_shortcut(b["app"])
+    print("Deck running. On the iPad, open Safari at:\n\n   http://%s:%d/%s/\n" % (lan_ip(), PORT, TOKEN))
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        fail("The deck could not start:\n\n%s: %s" % (type(e).__name__, e))

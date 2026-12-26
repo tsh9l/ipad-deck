@@ -1,0 +1,18 @@
+{
+  "news": {
+    "topics": ["World", "Technology", "Science"],
+    "region": "US"
+  },
+  "pages": {
+    "Shortcuts": [
+      {"label": "Mute mic", "icon": "mic", "keys": "ctrl+shift+f9"},
+      {"label": "Screenshot", "icon": "camera", "keys": "win+shift+s"},
+      {"label": "Tasks", "icon": "chart", "keys": "ctrl+shift+esc"},
+      {"label": "Downloads", "icon": "download", "open": "%USERPROFILE%\\Downloads"},
+      {"label": "Files", "icon": "folder", "keys": "win+e"},
+      {"label": "Peace", "icon": "equalizer", "card": "eq", "open": "%ProgramFiles%\\EqualizerAPO\\config\\Peace.exe"},
+      {"label": "Music", "app": "YouTube Music", "background": true, "open": "https://music.youtube.com"},
+      {"label": "Desktop", "icon": "desktop", "keys": "win+d"}
+    ]
+  }
+}
