@@ -122,7 +122,7 @@ To show app names without the message text, or to leave some apps out, add this 
 | `packaging/` | The installer, and the test it has to pass before a release |
 | `art/` | The code that draws the pets, landscape and icon, which needs `cairocffi` and `Pillow` |
 
-GitHub builds the installer, tests it on a clean Windows PC and publishes it whenever a tag such as `v1.0.0` is pushed.
+GitHub builds the installer, tests it on a clean Windows PC and publishes it when you run the **Installer** workflow with a version number, or push a tag such as `v1.0.0`.
 
 After changing `deck.py`, run `Start Deck.bat` again. After changing the add-on, click its reload arrow in `chrome://extensions`.
 

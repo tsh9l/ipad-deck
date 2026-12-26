@@ -1,11 +1,16 @@
 name: Installer
 
-# Builds and tests the installer. Pushing a tag such as v1.0.0 also publishes it as a release.
+# Builds the installer and tests it. To publish a release as well, push a tag such as v1.0.0,
+# or choose "Run workflow" and give the version. Nothing is published unless the test passes.
 on:
   push:
     tags: ["v*"]
-    branches: [installer]
+  pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, such as 1.0.0. Leave empty to only build and test."
+        required: false
 
 permissions:
   contents: write
@@ -21,8 +26,14 @@ jobs:
           python-version: "3.13"
       - name: Choose the version
         shell: bash
+        env:
+          ASKED: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_ENV"; else echo "VERSION=0.0.0" >> "$GITHUB_ENV"; fi
+          V="$ASKED"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; fi
+          if [[ -n "$V" && ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Not a version: use the form 1.0.0"; exit 1; fi
+          if [[ -n "$V" ]]; then echo "PUBLISH=yes" >> "$GITHUB_ENV"; fi
+          echo "VERSION=${V:-0.0.0}" >> "$GITHUB_ENV"
       - name: Get the tools
         run: |
           python -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
@@ -44,8 +55,8 @@ jobs:
             dist/iPad-Deck-Setup-*.exe
             dist/SHA256.txt
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: env.PUBLISH == 'yes'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/iPad-Deck-Setup-*.exe dist/SHA256.txt --title "iPad Deck $VERSION" --notes-file packaging/notes.md
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" dist/iPad-Deck-Setup-*.exe dist/SHA256.txt --title "iPad Deck $VERSION" --notes-file packaging/notes.md
