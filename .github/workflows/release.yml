@@ -37,7 +37,7 @@ jobs:
       - name: Write the checksum
         shell: bash
         run: cd dist && sha256sum iPad-Deck-Setup-*.exe > SHA256.txt && cat SHA256.txt
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: iPad-Deck-Setup
           path: |
