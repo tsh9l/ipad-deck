@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>iPad Deck</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Deck">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#16181d;background:linear-gradient(#24384a,#121419 75%);color:#f6f4ef;font-family:"Avenir Next","Segoe UI",sans-serif;text-align:center;-webkit-user-select:none}
+div{position:absolute;left:0;right:0;top:50%;margin-top:-150px;padding:0 30px}
+h1{font-size:32px;font-weight:600;margin-bottom:14px}
+p{font-size:19px;line-height:29px;max-width:520px;margin:0 auto;opacity:.85}
+#code{display:none;opacity:1;font-size:72px;line-height:100px;letter-spacing:10px;margin:14px auto;padding-left:10px;color:#e9c08a}
+button{margin-top:28px;height:58px;padding:0 38px;border:0;border-radius:29px;background:#f6f4ef;color:#191a1f;font:inherit;font-size:19px;font-weight:600}
+</style></head>
+<body><div><h1 id="head">Connect to your PC</h1><p id="code"></p><p id="text">Your PC will ask you to allow this device. You only do this once.</p><button id="go">Connect</button></div>
+<script>
+/* Old Safari: no let, arrow functions or fetch. */
+(function(){
+var $=function(i){return document.getElementById(i);},ticket='';
+function call(m,p,f){var x=new XMLHttpRequest();x.open(m,p,true);x.onload=function(){var r={};try{r=JSON.parse(x.responseText);}catch(e){}f(r);};x.onerror=function(){f({error:"Can't reach the PC."});};x.send();}
+function stop(t){$('code').style.display='none';$('head').textContent='Not connected';$('text').textContent=t;$('go').textContent='Try again';$('go').style.display='';}
+function wait(){call('GET','/pair?t='+ticket,function(r){
+ if(r.state==='yes')location.replace('/');
+ else if(r.state==='waiting')setTimeout(wait,900);
+ else stop(r.state==='no'?'The PC said no.':r.error||'That took too long.');});}
+$('go').onclick=function(){$('go').style.display='none';call('POST','/pair',function(r){
+ if(!r.ticket){stop(r.error||'Something went wrong.');return;}
+ ticket=r.ticket;$('head').textContent='Look at your PC';$('code').textContent=r.code;$('code').style.display='block';
+ $('text').textContent='Check that it shows this code, then choose Yes.';wait();});};
+})();
+</script></body></html>

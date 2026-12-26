@@ -1,8 +1,8 @@
 """iPad Deck: turns an old iPad (iOS 9 Safari) into a control panel for Windows.
 Start it with "Start Deck.bat", or install it. Edit apps and buttons in deck.json, looks in page.html.
 It runs hidden. Messages go to deck.log. "Stop Deck.bat" ends it."""
-import asyncio, base64, ctypes, hashlib, json, math, os, queue, re, secrets, shutil, socket, sqlite3, struct
-import subprocess, sys, threading, time, urllib.request, zlib
+import asyncio, base64, ctypes, hashlib, ipaddress, json, math, os, queue, re, secrets, shutil, socket, sqlite3, struct
+import subprocess, sys, threading, time, urllib.error, urllib.request, zlib
 import email.utils
 import xml.etree.ElementTree as ET
 from concurrent.futures import Future
@@ -18,6 +18,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
+VERSION = "1.1.0"
 KEY_LOCK = Lock()
 
 
@@ -353,7 +354,7 @@ class Windows(threading.Thread):
         super().__init__(daemon=True)
         from ctypes import wintypes as w
         self.w, self.items, self.order, self.paths, self.programs = w, [], [], {}, {}
-        self.alive = set()
+        self.alive, self.unwanted, self.checked = set(), set(), 0
         self.user = u = ctypes.WinDLL("user32")
         for name in ("GetForegroundWindow", "GetWindow"):
             getattr(u, name).restype = w.HWND
@@ -373,6 +374,9 @@ class Windows(threading.Thread):
         while True:
             try:
                 self.items = self.look()
+                if time.time() - self.checked > 1:
+                    self.checked = time.time()
+                    self.unwanted = {str(n).lower() for n in (load_config().get("windows") or {}).get("hide", [])}
             except Exception as e:
                 if str(e) != last:
                     last = str(e)
@@ -585,16 +589,98 @@ def load_config():
     return config
 
 
-def get_token():
-    if os.path.exists(TOKEN_FILE):
-        with open(TOKEN_FILE) as f:
-            token = f.read().strip()
-        if token:
-            return token
-    token = "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(10))
-    with open(TOKEN_FILE, "w") as f:
-        f.write(token)
-    return token
+class Devices:
+    """Who may use the deck. This PC always may. Anything else asks once, and a person at the
+    PC says yes or no; after that the device shows a secret it was given, kept here as a hash."""
+    FILE = os.path.join(DATA, "deck-devices.json")
+
+    def __init__(self):
+        self.lock, self.asking, self.refused, self.known, self.saved_at = Lock(), {}, {}, {}, 0
+        try:
+            with open(self.FILE, encoding="utf-8") as f:
+                self.known = dict(json.load(f))
+        except (OSError, ValueError, TypeError):
+            pass
+        # Decks before 1.1 had a secret word in the address. An iPad that has it is let in.
+        self.old = ""
+        if os.path.exists(TOKEN_FILE):
+            with open(TOKEN_FILE) as f:
+                self.old = f.read().strip()
+
+    def save(self):
+        self.saved_at = time.time()
+        with open(self.FILE, "w", encoding="utf-8") as f:
+            json.dump(self.known, f, indent=1)
+
+    @staticmethod
+    def mark(secret):
+        return hashlib.sha256(secret.encode()).hexdigest()
+
+    @staticmethod
+    def kind(agent):
+        return next((n for k, n in (("iPad", "iPad"), ("iPhone", "iPhone"), ("Android", "Android device"),
+                                    ("Macintosh", "Mac or iPad"), ("Windows", "Windows PC")) if k in agent), "Device")
+
+    def add(self, name):
+        secret = secrets.token_urlsafe(32)
+        with self.lock:
+            self.known[self.mark(secret)] = {"name": name, "added": int(time.time()), "seen": int(time.time())}
+            self.save()
+        return secret
+
+    def allowed(self, secret):
+        device = self.known.get(self.mark(secret)) if secret else None
+        if not device:
+            return False
+        device["seen"] = int(time.time())
+        if time.time() - self.saved_at > 3600:
+            with self.lock:
+                self.save()
+        return True
+
+    def forget(self, mark):
+        with self.lock:
+            self.known.pop(mark, None)
+            self.save()
+
+    def ask(self, where, agent):
+        """A new device wants in: puts a question on the PC's screen."""
+        now = time.time()
+        with self.lock:
+            self.asking = {k: v for k, v in self.asking.items() if now - v["at"] < 600}
+            if now - self.refused.get(where, 0) < 60:
+                raise ValueError("The PC said no. Wait a minute, then try again.")
+            if any(v["state"] == "waiting" for v in self.asking.values()):
+                raise ValueError("The PC is already asking about a device. Answer that one first.")
+            ticket, code = secrets.token_urlsafe(24), "%04d" % secrets.randbelow(10000)
+            self.asking[ticket] = {"state": "waiting", "at": now, "name": self.kind(agent)}
+        threading.Thread(target=self.question, args=(ticket, code, where), daemon=True).start()
+        return {"ticket": ticket, "code": code}
+
+    def question(self, ticket, code, where):
+        yes = self.on_screen("Allow this device to control your PC?\n\n%s at %s\nCode on its screen: %s\n\n"
+                             "Choose Yes only if you see the same code on your own device."
+                             % (self.asking[ticket]["name"], where, code))
+        with self.lock:
+            if ticket in self.asking:
+                self.asking[ticket]["state"] = "yes" if yes else "no"
+            if not yes:
+                self.refused[where] = time.time()
+
+    @staticmethod
+    def on_screen(text):  # yes or no, with no chosen first, on top of other windows
+        return ctypes.windll.user32.MessageBoxW(None, text, "iPad Deck", 0x4 | 0x20 | 0x100 | 0x10000 | 0x40000) == 6
+
+    def answer(self, ticket):
+        """(state, secret). The secret is handed over once."""
+        with self.lock:
+            asked = self.asking.get(ticket)
+            if not asked:
+                return "gone", None
+            if asked["state"] != "yes":
+                return asked["state"], None
+            del self.asking[ticket]
+        return "yes", self.add(asked["name"])
 
 
 # ------------------------------------------------------------- what's playing
@@ -974,7 +1060,7 @@ class News(threading.Thread):
             time.sleep(3)
 
     def update(self, setting):
-        topics, lists, failed = setting.get("topics") or [], [], False
+        topics, lists, failed = [] if setting.get("on") is False else setting.get("topics") or [], [], False
         for topic in topics[:12]:
             try:
                 lists.append(self.fetch(topic, setting.get("region", "US")))
@@ -991,7 +1077,7 @@ class News(threading.Thread):
                         seen.add(key)
                         items.append(stories[turn])
         self.items = items
-        self.version = hashlib.md5(json.dumps(items).encode()).hexdigest()[:10]
+        self.version = hashlib.md5(json.dumps(items).encode()).hexdigest()[:10] if items else ""
         self.next_at = time.time() + (60 if failed else 300)
 
     @staticmethod
@@ -1383,6 +1469,9 @@ class Notices(threading.Thread):
         with self.lock:
             self.items = items[:40]
         self.save()
+        if setting.get("on") is False:
+            self.items, self.state, self.badges = [], None, {}
+            return
         self.badges = {b["app"].lower(): self.badge(b["app"]) for page in load_config()["pages"].values()
                        for b in page if "app" in b}
         shown = [(i["id"], i["new"], i["k"], i["n"], i["app"]) for i in self.items]
@@ -1422,10 +1511,247 @@ class Notices(threading.Thread):
             os.startfile(find_shortcut(item["app"]))
 
 
+# ------------------------------------------------------------- settings window
+APPS = {"at": 0, "list": []}
+KEEP = {"label": str, "icon": str, "keys": str, "open": str, "app": str, "card": str, "background": bool,
+        "run": list, "focus": str}
+
+
+def installed_apps():
+    """Everything in the Start menu. Those without a shortcut file, such as Calculator, open by their id."""
+    if time.time() - APPS["at"] > 120:
+        names, env = {}, os.environ.get
+        for root in (env("APPDATA", ""), env("PROGRAMDATA", "")):
+            for _, _, files in os.walk(os.path.join(root, r"Microsoft\Windows\Start Menu")):
+                for f in files:
+                    if f.lower().endswith(".lnk"):
+                        names.setdefault(f[:-4].lower(), {"name": f[:-4]})
+        try:
+            import comtypes.client
+            comtypes.CoInitialize()
+            try:
+                items = comtypes.client.CreateObject("Shell.Application", dynamic=True).NameSpace("shell:AppsFolder").Items()
+                for i in range(items.Count):
+                    item = items.Item(i)
+                    if "!" in item.Path:  # a Store app
+                        names.setdefault(item.Name.lower(), {"name": item.Name, "open": "shell:AppsFolder\\" + item.Path})
+                item = items = None
+            finally:
+                comtypes.CoUninitialize()
+        except Exception as e:
+            print("Store apps can't be listed:", type(e).__name__, e)
+        dull = re.compile(r"uninstall|\breadme\b|release notes|documentation|\bmanuals?\b|\bhelp\b|website|home page", re.I)
+        APPS["list"] = sorted((a for a in names.values() if not dull.search(a["name"])), key=lambda a: a["name"].lower())
+        APPS["at"] = time.time()
+    return APPS["list"]
+
+
+def clean_buttons(buttons):
+    """Checks what the settings window sends before it becomes the deck's buttons."""
+    if not isinstance(buttons, list) or len(buttons) > 12:
+        raise ValueError("The deck holds up to 12 shortcuts")
+    clean = []
+    for b in buttons:
+        kept = {k: b[k] for k in KEEP if isinstance(b.get(k), KEEP[k]) and b[k]}
+        kept["label"] = " ".join(kept.get("label", "").split())[:24]
+        if not kept["label"]:
+            raise ValueError("Every shortcut needs a name")
+        if not any(k in kept for k in ("keys", "open", "app", "run")):
+            raise ValueError("%s has nothing to do yet" % kept["label"])
+        if "keys" in kept:
+            parse_combo(kept["keys"])
+        clean.append(kept)
+    return clean
+
+
+def change_settings(what, data):
+    if what == "forget":
+        DEVICES.forget(str(data.get("id")))
+        return {"ok": True}
+    if what != "save":
+        raise ValueError("Unknown setting")
+    config = load_config()
+    for part in ("look", "news", "weather", "notifications", "windows", "app"):
+        if part in data:
+            if not isinstance(data[part], (dict, type(None))):
+                raise ValueError("Those settings don't look right")
+            if data[part] is None:
+                config.pop(part, None)
+            else:
+                config[part] = data[part]
+    if config.get("weather"):
+        float(config["weather"]["latitude"]), float(config["weather"]["longitude"])
+    if "buttons" in data:
+        config["pages"] = {next(iter(config["pages"]), "Shortcuts"): clean_buttons(data["buttons"])}
+    # Written beside the old file first, so a crash can't leave half of one.
+    with open(CONFIG + ".new", "w", encoding="utf-8") as f:
+        f.write(json.dumps(config, indent=2, ensure_ascii=False))
+    os.replace(CONFIG + ".new", CONFIG)
+    return {"ok": True}
+
+
+# ------------------------------------------------------- the app window and tray icon
+RUN_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"
+
+
+def starts_with_windows(change=None):
+    """Whether the deck starts at sign-in. Pass True or False to change it."""
+    import winreg
+    program = '"%s"' % sys.executable + ("" if INSTALLED else ' "%s"' % os.path.abspath(__file__)) + " --hidden"
+    if change is not None:  # version 1.0 used the Startup folder instead
+        for name in ("iPad Deck.lnk", "iPad Deck.bat"):
+            try:
+                os.remove(os.path.expandvars(r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\\" + name))
+            except OSError:
+                pass
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+        if change:
+            winreg.SetValueEx(key, "iPad Deck", 0, winreg.REG_SZ, program)
+        elif change is not None:
+            try:
+                winreg.DeleteValue(key, "iPad Deck")
+            except OSError:
+                pass
+        try:
+            return bool(winreg.QueryValueEx(key, "iPad Deck")[0])
+        except OSError:
+            return False
+
+
+class Window:
+    """The app on this PC: a window with the settings page in it, and an icon near the clock.
+    The window is only made when somebody opens it. Its page stops the preview while hidden."""
+
+    def __init__(self):
+        self.wanted, self.view, self.tray, self.visible, self.leaving = threading.Event(), None, None, False, False
+        self.handle = 0
+        self.url = "http://127.0.0.1:%d/settings" % PORT
+
+    def start_tray(self):
+        try:
+            import pystray
+            from PIL import Image
+            item = pystray.MenuItem
+            self.tray = pystray.Icon("iPad Deck", Image.open(os.path.join(HERE, "icon.png")), "iPad Deck", pystray.Menu(
+                item("Open iPad Deck", lambda: self.show(), default=True),
+                item(lambda _: "On the iPad: " + address().replace("http://", ""), None, enabled=False),
+                pystray.Menu.SEPARATOR,
+                item("Close iPad Deck", lambda: self.quit())))
+            threading.Thread(target=self.tray.run, daemon=True).start()
+        except Exception as e:
+            print("No tray icon:", type(e).__name__, e)
+
+    def loop(self):
+        """Runs on the main thread, where Windows wants its windows."""
+        self.wanted.wait()
+        try:
+            import webview
+            area = ctypes.wintypes.RECT()  # the screen without the taskbar
+            ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)
+            scale = ctypes.windll.user32.GetDpiForSystem() / 96
+            width, height = (int(n / scale) for n in (area.right - area.left, area.bottom - area.top))
+            self.view = webview.create_window("iPad Deck", self.url, width=min(1260, width), height=min(860, height),
+                                              min_size=(min(1000, width), min(620, height)),
+                                              background_color="#14161B", text_select=False)
+            self.view.events.closing += self.closing
+            self.view.events.shown += self.dress
+            self.visible = True
+            webview.start(gui="edgechromium", icon=os.path.join(HERE, "icon.ico"))
+        except Exception as e:
+            print("No app window, using the browser:", type(e).__name__, e)
+            self.view = None
+            self.browser()
+            while True:
+                self.wanted.clear()
+                self.wanted.wait()
+                self.browser()
+        self.quit()
+
+    def browser(self):
+        path = browser_path()
+        if path:
+            subprocess.Popen([path, "--app=" + self.url, "--window-size=1260,860"])
+        else:
+            os.startfile(self.url)
+
+    def show(self):
+        if not self.view:
+            self.wanted.set()
+            return
+        self.visible = True
+        self.view.show()
+        user32, window = ctypes.windll.user32, ctypes.c_void_p(self.handle)
+        if user32.IsIconic(window):
+            user32.ShowWindow(window, 9)
+        for place in (-1, -2):  # in front once, then like any other window
+            user32.SetWindowPos(window, ctypes.c_void_p(place), 0, 0, 0, 0, 0x4000 | 0x3)
+        user32.SetForegroundWindow(window)
+
+    def dress(self):
+        """Once the window exists: remembers it for Windows calls, and makes its title bar dark."""
+        try:
+            self.handle = self.view.native.Handle.ToInt64()
+            on = ctypes.c_int(1)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(self.handle), 20, ctypes.byref(on), 4)
+        except Exception as e:
+            print("Window looks:", type(e).__name__, e)
+
+    def hide(self):
+        if self.view:
+            self.visible = False
+            self.view.hide()
+
+    def closing(self):
+        """The X was clicked. Returning False keeps the window."""
+        if self.leaving:
+            return True
+        choice = (load_config().get("app") or {}).get("close", "ask")
+        threading.Thread(target={"tray": self.hide, "quit": self.quit}.get(choice, self.ask), daemon=True).start()
+        return False
+
+    def ask(self):
+        try:
+            if self.view.evaluate_js("window.askClose ? (askClose(), 1) : 0"):
+                return
+        except Exception as e:
+            print("Close question:", type(e).__name__)
+        answer = ctypes.windll.user32.MessageBoxW(
+            None, "Keep iPad Deck running in the tray?\n\nYes: the iPad keeps working.\nNo: close it fully.",
+            "iPad Deck", 0x3 | 0x20 | 0x10000)
+        if answer in (6, 7):
+            (self.hide if answer == 6 else self.quit)()
+
+    def quit(self):
+        self.leaving = True
+        try:
+            if self.tray:
+                self.tray.stop()
+                time.sleep(0.2)
+        finally:
+            os._exit(0)
+
+    def act(self, what, data):
+        if what == "show":
+            self.show()
+        elif what == "hide" or what == "quit":
+            if data.get("remember"):
+                change_settings("save", {"app": dict(load_config().get("app") or {}, close="tray" if what == "hide" else "quit")})
+            if what == "hide":
+                self.hide()
+            else:
+                threading.Timer(0.15, self.quit).start()
+        elif what == "autostart":
+            return {"ok": True, "autostart": starts_with_windows(bool(data.get("on")))}
+        elif what != "state":
+            raise ValueError("Unknown action")
+        return {"ok": True, "visible": self.visible, "window": bool(self.view), "tray": bool(self.tray)}
+
+
 # ---------------------------------------------------------------- web server
 def read_state():
     state = {"version": str(os.stat(CONFIG).st_mtime_ns), "design": str(os.stat(PAGE_FILE).st_mtime_ns),
-             "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": [dict(w, b=NOTICES.badge(w["name"], w["n"])) for w in WINDOWS.items],
+             "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": [dict(w, b=NOTICES.badge(w["name"], w["n"])) for w in WINDOWS.items
+                         if w["name"].lower() not in WINDOWS.unwanted],
              "notes": NOTICES.state, "badges": NOTICES.badges,
              "peace": PEACE.state, "ytm": MUSIC.sound()}
     try:
@@ -1444,22 +1770,49 @@ class Handler(BaseHTTPRequestHandler):
     disable_nagle_algorithm = True
     seen = {}
 
-    def reply(self, code, body, kind="application/json; charset=utf-8", cache="no-store"):
+    def reply(self, code, body, kind="application/json; charset=utf-8", cache="no-store", secret=None, to=None):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
+        if secret:
+            self.send_header("Set-Cookie", "deck=%s; Path=/; Max-Age=315360000; HttpOnly; SameSite=Lax" % secret)
+        if to:
+            self.send_header("Location", to)
         self._headers_buffer.append(b"\r\n")  # headers and body in one packet
         self.wfile.write(b"".join(self._headers_buffer) + data)
         self._headers_buffer = []
 
+    def here(self):
+        return ipaddress.ip_address(self.client_address[0]).is_loopback
+
     def route(self):
+        """The path without its first slash, or None if this caller isn't allowed."""
         url = urlsplit(self.path)
-        parts = url.path.strip("/").split("/")
-        if not secrets.compare_digest(parts[0].encode(), TOKEN.encode()):
+        path, q = url.path.strip("/"), {k: v[0] for k, v in parse_qs(url.query).items()}
+        self.old = False
+        # Only answer to this PC's own names, and to pages it served itself. That keeps a website
+        # open on some device from reaching the deck behind your back.
+        host = self.headers.get("Host", "")
+        name = (urlsplit("//" + host).hostname or "").lower()
+        try:
+            ipaddress.ip_address(name)
+        except ValueError:
+            mine = socket.gethostname().lower()
+            if name not in ("localhost", mine, mine + ".local"):
+                return None, {}
+        origin = self.headers.get("Origin")
+        if self.command == "POST" and origin and urlsplit(origin).netloc != host:
             return None, {}
-        return "/".join(parts[1:]), {k: v[0] for k, v in parse_qs(url.query).items()}
+        first, _, rest = path.partition("/")
+        if DEVICES.old and secrets.compare_digest(first.encode(), DEVICES.old.encode()):
+            self.old = True
+            return rest, q
+        cookie = re.search(r"(?:^|;\s*)deck=([\w-]+)", self.headers.get("Cookie") or "")
+        if self.here() or path in ("pair", "awake.mp4") or DEVICES.allowed(cookie and cookie[1]):
+            return path, q
+        return ("connect" if not path and self.command == "GET" else None), {}
 
     def clip(self):
         """The silent clip that keeps the iPad awake. Safari asks for it in pieces."""
@@ -1477,16 +1830,58 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data[first:last + 1])
 
+    def settings(self, path, q):
+        """The settings window. It works on this PC only."""
+        if not self.here():
+            return self.reply(403, {"error": "Settings open on the PC only"})
+        if path == "":
+            with open(os.path.join(HERE, "settings.html"), "rb") as f:
+                return self.reply(200, f.read(), "text/html; charset=utf-8")
+        if path == "data":
+            if not Handler.seen.get("settings"):
+                Handler.seen["settings"] = True
+                print("Settings opened")
+            return self.reply(200, {
+                "config": load_config(), "address": address(), "version": VERSION, "autostart": starts_with_windows(), "keys": sorted(VK), "equalizer": bool(PEACE.state),
+                "devices": [dict(d, id=k) for k, d in sorted(DEVICES.known.items(), key=lambda x: -x[1]["seen"])],
+                "windows": sorted({w["name"] for w in WINDOWS.items}, key=str.lower),
+                "senders": sorted({i["app"] for i in NOTICES.items}, key=str.lower)})
+        if path == "icon.png":
+            with open(os.path.join(HERE, "icon.png"), "rb") as f:
+                return self.reply(200, f.read(), "image/png", "max-age=86400")
+        if path == "apps":
+            return self.reply(200, {"apps": installed_apps()})
+        if path == "places":
+            with urllib.request.urlopen("https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name="
+                                        + quote(q.get("q", "")[:80]), timeout=10) as answer:
+                found = json.loads(answer.read(200000)).get("results") or []
+            return self.reply(200, {"places": [
+                {"place": f["name"], "latitude": f["latitude"], "longitude": f["longitude"],
+                 "where": ", ".join(x for x in (f.get("admin1"), f.get("country")) if x)} for f in found]})
+        self.reply(404, {"error": "not found"})
+
     def do_GET(self):
         path, q = self.route()
         try:
-            if path == "":
+            if path is None:
+                self.reply(401, {"error": "This device isn't connected to the PC"})
+            elif path == "connect":
+                with open(os.path.join(HERE, "connect.html"), "rb") as f:
+                    self.reply(200, f.read(), "text/html; charset=utf-8")
+            elif path == "" and self.old:  # an address with the old secret word: move it to the plain one
+                self.reply(302, b"", secret=DEVICES.add(DEVICES.kind(self.headers.get("User-Agent", ""))), to="/")
+            elif path == "pair":
+                state, secret = DEVICES.answer(q.get("t", ""))
+                self.reply(200, {"state": state}, secret=secret)
+            elif path == "settings" or path.startswith("settings/"):
+                self.settings(path[9:], q)
+            elif path == "":
                 with open(PAGE_FILE, "rb") as f:
                     self.reply(200, f.read(), "text/html; charset=utf-8")
             elif path == "config":
                 pages = {n: [{k: b[k] for k in ("label", "icon", "app", "background", "card") if k in b} for b in bs]
                          for n, bs in load_config()["pages"].items()}
-                self.reply(200, {"pages": pages, "version": str(os.stat(CONFIG).st_mtime_ns)})
+                self.reply(200, {"pages": pages, "look": load_config().get("look") or {}, "version": str(os.stat(CONFIG).st_mtime_ns)})
             elif path == "state":
                 # Hold the request until something changes, so the iPad hears at once.
                 end = time.time() + 6
@@ -1538,9 +1933,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(403, {"error": "not allowed"})
                 return self.reply(200, (VIDEO.receive if self.path == "/local/video" else MUSIC.poll)(json.loads(body)))
             path, q = self.route()
-            if path == "quit" and self.client_address[0] == "127.0.0.1":
+            if path is None:
+                return self.reply(401, {"error": "This device isn't connected to the PC"})
+            if path == "pair":
+                return self.reply(200, DEVICES.ask(self.client_address[0], self.headers.get("User-Agent", "")))
+            if path.startswith("settings/") and self.here():
+                return self.reply(200, change_settings(path[9:], json.loads(body or b"{}")))
+            if path.startswith("window/") and self.here():
+                return self.reply(200, WINDOW.act(path[7:], json.loads(body or b"{}")))
+            if path == "quit" and self.here():
                 self.reply(200, {"ok": True})
-                threading.Timer(0.2, os._exit, [0]).start()
+                threading.Timer(0.2, WINDOW.quit).start()
                 return
             if path == "press":
                 if q["v"] != str(os.stat(CONFIG).st_mtime_ns):
@@ -1609,10 +2012,13 @@ def stop_running():
     """Ends a deck that is already running. True once the port is free."""
     if not running():
         return True
-    import urllib.request
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        opener.open("http://127.0.0.1:%d/%s/quit" % (PORT, get_token()), b"", timeout=5).read()
+        try:
+            opener.open("http://127.0.0.1:%d/quit" % PORT, b"", timeout=5).read()
+        except urllib.error.HTTPError:  # a deck older than 1.1
+            with open(TOKEN_FILE) as f:
+                opener.open("http://127.0.0.1:%d/%s/quit" % (PORT, f.read().strip()), b"", timeout=5).read()
     except OSError:
         pass
     for _ in range(20):
@@ -1633,39 +2039,41 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False  # on Windows, reuse would let two decks run at once
 
-
-def tell(message):
-    ctypes.windll.user32.MessageBoxW(None, message, "iPad Deck", 0x10040)
+    def handle_error(self, request, client):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # a page that closed early is nothing to report
+            super().handle_error(request, client)
 
 
 def address():
-    return "http://%s:%d/%s/" % (lan_ip(), PORT, TOKEN)
+    return "http://%s:%d" % (lan_ip(), PORT)
 
 
-def show_address():
-    tell("On the iPad, open Safari at:\n\n%s\n\nThe iPad and this PC need to be on the same network. "
-         "Keep the address private: it lets anyone on your network control this PC." % address())
+def show_running(what="show"):
+    """If the deck is already running, asks it to open its window. False if it can't."""
+    try:
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener.open("http://127.0.0.1:%d/window/%s" % (PORT, what), b"{}", timeout=8).read()
+        return True
+    except OSError:  # not running, or a deck older than 1.1
+        return False
 
 
 def main():
-    global TOKEN, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE, NOTICES
+    global DEVICES, WINDOW, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE, NOTICES
     os.makedirs(DATA, exist_ok=True)
     if not os.path.exists(CONFIG):
         shutil.copy(os.path.join(HERE, "deck.json"), CONFIG)
-    first, quiet = not os.path.exists(TOKEN_FILE), "--quiet" in sys.argv
-    if "--settings" in sys.argv:
-        subprocess.Popen(["notepad.exe", CONFIG])
+    quiet, hidden = "--quiet" in sys.argv, "--hidden" in sys.argv
+    if not {"--stop", "--restart"} & set(sys.argv) and running() and show_running("state" if hidden else "show"):
         return
-    if "--address" in sys.argv:
-        TOKEN = get_token()
-        return show_address() if running() else tell("The deck isn't running. Start iPad Deck first.")
     stopped = stop_running()
     if "--stop" in sys.argv and (stopped or quiet):
         return
     if not stopped:
         fail("Another copy of the deck is still running.\n\nStop that one first, then start this one again.")
     sys.stdout = sys.stderr = open(os.path.join(DATA, "deck.log"), "w", encoding="utf-8", buffering=1)
-    TOKEN = get_token()
+    DEVICES, WINDOW = Devices(), Window()
     try:
         config = load_config()
     except Exception as e:
@@ -1681,9 +2089,11 @@ def main():
             if "app" in b:
                 find_shortcut(b["app"])
     print("Deck running. On the iPad, open Safari at:\n\n   %s\n" % address())
-    if INSTALLED and first and not quiet:
-        threading.Thread(target=show_address, daemon=True).start()
-    server.serve_forever()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    WINDOW.start_tray()
+    if not hidden:
+        WINDOW.show()
+    WINDOW.loop()
 
 
 if __name__ == "__main__":

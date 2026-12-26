@@ -32,6 +32,7 @@ jobs:
           V="$ASKED"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; fi
           if [[ -n "$V" && ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Not a version: use the form 1.0.0"; exit 1; fi
+          if [[ -n "$V" ]] && ! grep -q "^VERSION = \"$V\"" deck.py; then echo "::error::deck.py has another VERSION"; exit 1; fi
           if [[ -n "$V" ]]; then echo "PUBLISH=yes" >> "$GITHUB_ENV"; fi
           echo "VERSION=${V:-0.0.0}" >> "$GITHUB_ENV"
       - name: Get the tools
@@ -45,6 +46,12 @@ jobs:
         run: MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DVersion=$VERSION" packaging/setup.iss
       - name: Install it, use it and remove it
         run: python packaging/smoke.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: pictures
+          path: shots
+          if-no-files-found: ignore
       - name: Write the checksum
         shell: bash
         run: cd dist && sha256sum iPad-Deck-Setup-*.exe > SHA256.txt && cat SHA256.txt

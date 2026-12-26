@@ -29,18 +29,13 @@ You need a Windows 10 or 11 PC and an iPad on the same network.
 
 1. Download `iPad-Deck-Setup` from the [latest release](https://github.com/tsh9l/ipad-deck/releases/latest) and run it. It installs for you only and doesn't need administrator rights.
 2. Windows may say **Windows protected your PC**, because the installer isn't signed with a paid certificate. To go on, choose **More info**, then **Run anyway**. The release lists a SHA-256 checksum if you want to check your download first.
-3. The deck starts and shows an address. If Windows asks about network access, allow private networks.
-4. Open that address in Safari on the iPad. To hide Safari's bars, tap Share, then Add to Home Screen.
+3. The app opens and shows an address. If Windows asks about network access, allow private networks.
+4. Open that address in Safari on the iPad and tap **Connect**. The PC asks whether to allow it: check the code matches, then choose **Yes**. You do this once for each device.
+5. To hide Safari's bars, tap Share, then Add to Home Screen.
 
-The deck runs hidden in the background. The Start menu has an **iPad Deck** folder:
+For YouTube Music and video, which need Google Chrome, open **Add iPad Deck to Chrome** in the Start menu.
 
-| Shortcut | What it does |
-|---|---|
-| iPad Deck | Starts the deck, or restarts it |
-| Show iPad address | Shows the address again |
-| iPad Deck settings | Opens your settings file |
-| Add iPad Deck to Chrome | Adds YouTube Music and video, which need Google Chrome |
-| Stop iPad Deck | Stops the deck |
+When you close the window, it asks whether to hide in the tray or close fully. In the tray, the iPad keeps working. Click the icon near the clock to open the window again.
 
 To update, run a newer installer. It keeps your settings. If the release notes mention the Chrome add-on, click its reload arrow in `chrome://extensions` afterwards.
 
@@ -52,8 +47,7 @@ The equalizer also needs [Equalizer APO](https://sourceforge.net/projects/equali
 1. Install [Python 3.11 or newer](https://www.python.org/downloads/).
 2. Download this repository and unzip it somewhere permanent, such as Documents.
 3. Run `Start Deck.bat`. The first start needs internet and takes a minute or two.
-4. Open `deck.log` in the same folder to find the address for your iPad.
-5. Optional: run `Add to Chrome.bat`, and `Start with Windows.bat`.
+4. Optional: run `Add to Chrome.bat`.
 
 Settings are in `deck.json` in that folder, and `Stop Deck.bat` ends the deck. Don't run this and the installed version together: use one at a time.
 
@@ -65,51 +59,22 @@ Set the iPad's Auto-Lock to 2 minutes, then tap the deck once after it loads. Th
 
 ## Make it yours
 
-Open **iPad Deck settings** from the Start menu, change the file and save it. The iPad picks up changes by itself.
+![The app on the PC](docs/app.png)
 
-The file is `deck.json`, in `%LOCALAPPDATA%\iPad Deck`.
+Open **iPad Deck** on the PC. Changes save by themselves and show on the iPad right away.
 
-### Shortcuts
-
-Each button has a `label`, a picture and something to do:
-
-```json
-{"label": "Screenshot", "icon": "camera", "keys": "win+shift+s"}
-{"label": "Downloads", "icon": "download", "open": "%USERPROFILE%\\Downloads"}
-{"label": "Steam", "app": "Steam"}
-```
-
-| Key | Meaning |
+| Page | What you can change |
 |---|---|
-| `icon` | One of `mic`, `headphones`, `camera`, `desktop`, `folder`, `chart`, `download`, `equalizer`, `lock`, `play`, `gamepad`, `speaker`, or an emoji |
-| `keys` | Presses a key combination |
-| `open` | Opens a file, folder, program or web address |
-| `app` | Opens the Start menu or desktop shortcut with exactly this name, and uses its icon |
-| `run` | Runs a command, written as a list: `["notepad.exe", "C:\\notes.txt"]` |
+| Shortcuts | Up to 12 apps, websites, files, folders and key combinations, with their names, pictures and order |
+| Look | Accent colour, background, 12 or 24 hour clock, and whether the pet, Music and Equalizer cards show |
+| Weather and news | Your place, °C or °F, news topics and country |
+| Notifications | Whether they show, whether the message text shows, and apps or windows to leave out |
+| Devices | Which devices can control the PC |
+| App | Starting with Windows, and what closing the window does |
 
-In a file path, write each `\` as `\\`.
+An app's notification number clears when you open that app. The deck also counts the unread number that programs such as Discord put on their taskbar icon, and shows **New activity** when a program only flashes. **Clear all** clears the list on the iPad only.
 
-### Weather
-
-Weather is off until you add a place at the top of `deck.json`:
-
-```json
-"weather": {"latitude": 0.00, "longitude": 0.00},
-```
-
-### News
-
-`topics` can be `World`, `Nation`, `Business`, `Technology`, `Entertainment`, `Sport`, `Science`, `Health`, or any words to search for. `region` is a two-letter country code.
-
-### Notifications
-
-The deck shows the notifications Windows keeps for its notification centre. An app's number clears when you open that app. It also counts the unread number that programs such as Discord put on their taskbar icon, and shows **New activity** when a program only flashes. **Clear all** clears the list on the iPad only.
-
-To show app names without the message text, or to leave some apps out, add this to `deck.json`:
-
-```json
-"notifications": {"preview": false, "hide": ["App name"]},
-```
+Settings are kept in `deck.json`, in `%LOCALAPPDATA%\iPad Deck`. A shortcut there can also run a command, written as a list: `{"label": "Notes", "run": ["notepad.exe", "C:\\notes.txt"]}`.
 
 ## How it works
 
@@ -117,12 +82,14 @@ To show app names without the message text, or to leave some apps out, add this 
 |---|---|
 | `deck.py` | The server on the PC: volume, windows, key presses, music, notifications, news and weather |
 | `page.html` | Everything the iPad shows |
-| `deck.json` | Your settings |
+| `settings.html` | The app window on the PC |
+| `connect.html` | What a new device sees first |
+| `deck.json` | The settings a new install starts with |
 | `video-extension/` | A Chrome add-on that links YouTube and YouTube Music pages to the deck |
 | `packaging/` | The installer, and the test it has to pass before a release |
 | `art/` | The code that draws the pets, landscape and icon, which needs `cairocffi` and `Pillow` |
 
-GitHub builds the installer, tests it on a clean Windows PC and publishes it when you run the **Installer** workflow with a version number, or push a tag such as `v1.0.0`.
+GitHub builds the installer, tests it on a clean Windows PC and publishes it when you run the **Installer** workflow with the version number set in `deck.py`, or push a tag such as `v1.1.0`.
 
 After changing `deck.py`, run `Start Deck.bat` again. After changing the add-on, click its reload arrow in `chrome://extensions`.
 
@@ -130,13 +97,13 @@ Safari on iOS 9 is the limit for `page.html`: plain ES5 JavaScript only, with no
 
 ## Security
 
-Anyone on your network who has the full address can control your PC. The address contains a random token kept in `deck-token.txt`.
+A new device can't do anything until someone at the PC allows it. An allowed device can control the PC, so only say yes to your own. Remove a device on the **Devices** page and it has to ask again.
 
-- Use the deck only on a network you trust. It uses plain HTTP, so notification text and everything else crosses the network unencrypted.
-- Don't share the address, and don't forward port 8765 to the internet.
-- To get a new address, stop the deck, delete `deck-token.txt` from `%LOCALAPPDATA%\iPad Deck` and start it again.
+- Use the deck only on a network you trust. It uses plain HTTP, so notification text and everything else crosses the network unencrypted, and someone who can listen in could copy a device's access.
+- Don't forward port 8765 to the internet.
+- The settings window works only on the PC itself.
 
-`deck-token.txt` and `deck.log` are listed in `.gitignore`, so git leaves them out.
+`deck-devices.json`, `deck-token.txt` and `deck.log` are listed in `.gitignore`, so git leaves them out.
 
 ## Troubleshooting
 
@@ -145,7 +112,9 @@ The log is `deck.log`, in `%LOCALAPPDATA%\iPad Deck`.
 | Problem | Try |
 |---|---|
 | "Another copy of the deck is still running" | Stop the other one first. If it came from the source, run its `Stop Deck.bat` |
-| The iPad can't open the address | Check both are on the same network, and that Windows Firewall allows Python on private networks |
+| The iPad can't open the address | Check both are on the same network, and that Windows Firewall allows iPad Deck on private networks |
+| The iPad says the PC said no | Wait a minute, tap **Connect** again and choose **Yes** on the PC |
+| The app window opens in your browser | Install the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) from Microsoft |
 | The Music card says YouTube Music isn't open | Check the add-on is on in `chrome://extensions`, then reload the YouTube Music tab |
 | The equalizer switches but the sound doesn't change | In Equalizer APO's Device Selector, tick the device you listen on, then restart the PC |
 | No notification numbers | Check the app's notifications are on in Windows Settings > System > Notifications |

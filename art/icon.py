@@ -1,4 +1,4 @@
-"""Draws the program icon: Mikan on a dusk-blue tile. Writes ../packaging/icon.ico."""
+"""Draws the program icon: Mikan on a dusk-blue tile. Writes ../icon.ico and ../icon.png."""
 import io
 import cairocffi as C
 from PIL import Image
@@ -32,4 +32,5 @@ def tile(size):
 if __name__ == "__main__":
     sizes = (256, 128, 64, 48, 32, 24, 16)
     pictures = [tile(n) for n in sizes]
-    pictures[0].save("../packaging/icon.ico", sizes=[(n, n) for n in sizes], append_images=pictures[1:])
+    pictures[0].save("../icon.png")
+    pictures[0].save("../icon.ico", sizes=[(n, n) for n in sizes], append_images=pictures[1:])

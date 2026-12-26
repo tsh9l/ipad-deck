@@ -1,5 +1,5 @@
 """Installs the real installer on a clean Windows PC, uses the deck, and removes it again."""
-import json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
+import ctypes, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request, winreg
 
 setup = str(next(pathlib.Path("dist").glob("iPad-Deck-Setup-*.exe")).resolve())
 local, roaming = pathlib.Path(os.environ["LOCALAPPDATA"]), pathlib.Path(os.environ["APPDATA"])
@@ -17,8 +17,42 @@ def check(what, ok, detail=""):
         sys.exit(1)
 
 
-def get(path, how=None):
-    return urllib.request.urlopen(urllib.request.Request(base + path, method=how, data=b"" if how else None), timeout=15).read()
+def get(path, data=None):
+    body = None if data is None else json.dumps(data).encode()
+    return urllib.request.urlopen(urllib.request.Request(base + path, data=body), timeout=15).read()
+
+
+def window(what="state", **data):
+    return json.loads(get("window/" + what, data))
+
+
+def soon(test, seconds=40):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if test():
+                return True
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.5)
+    return False
+
+
+def at_sign_in():
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
+        try:
+            return winreg.QueryValueEx(key, "iPad Deck")[0]
+        except OSError:
+            return ""
+
+
+def picture(name):
+    try:
+        from PIL import ImageGrab
+        pathlib.Path("shots").mkdir(exist_ok=True)
+        ImageGrab.grab().save("shots/%s.png" % name)
+    except Exception as e:
+        print("no picture:", e)
 
 
 def up():
@@ -43,11 +77,55 @@ def install():
 
 
 check("installs", install() == 0 and exe.exists())
-check("start menu", len(list((menu / "iPad Deck").glob("*.lnk"))) == 6)
-check("starts with Windows", (menu / "Startup/iPad Deck.lnk").exists())
-subprocess.Popen([exe, "--quiet"])
+check("start menu", len(list((menu / "iPad Deck").glob("*.lnk"))) == 3)
+check("starts with Windows", at_sign_in().endswith('iPad Deck.exe" --hidden'), at_sign_in())
+subprocess.Popen([exe, "--hidden"])
 check("deck starts", wait(True))
-base = "http://127.0.0.1:8765/%s/" % (data / "deck-token.txt").read_text().strip()
+base = "http://127.0.0.1:8765/"
+check("starts hidden, with a tray icon", soon(lambda: window()["tray"]) and not window()["visible"], str(window()))
+subprocess.run([exe], timeout=30)
+check("opening it again shows the window", soon(lambda: window()["window"] and window()["visible"]), str(window()))
+check("the window shows the settings", soon(lambda: "Settings opened" in log.read_text("utf-8", "replace")))
+time.sleep(4)
+picture("window")
+user32 = ctypes.windll.user32
+user32.PostMessageW(user32.FindWindowW(None, "iPad Deck"), 0x10, 0, 0)  # the same as clicking the X
+time.sleep(3)
+picture("close")
+check("the X asks first", up() and window()["visible"])
+window("hide")
+check("hides in the tray", soon(lambda: not window()["visible"]) and up())
+window("show")
+check("comes back", soon(lambda: window()["visible"]))
+for _ in range(3):  # hiding and showing quickly must not get stuck
+    window("hide")
+    window("show")
+time.sleep(5)
+picture("back")
+apps = json.loads(get("settings/apps"))["apps"]
+check("finds apps", len(apps) > 5 and any("open" in a for a in apps), str([a["name"] for a in apps if "open" in a] or apps)[:300])
+config = json.loads(get("settings/data"))["config"]
+get("settings/save", {"look": {"accent": "mint"}, "buttons": sum(config["pages"].values(), []) + [{"label": "Mine", "open": "https://example.com"}]})
+check("saves changes", json.loads(get("config"))["look"]["accent"] == "mint" and json.loads(get("config"))["pages"]["Shortcuts"][-1]["label"] == "Mine")
+check("turns sign-in start off and on", not window("autostart", on=False)["autostart"] and not at_sign_in() and window("autostart", on=True)["autostart"] and at_sign_in())
+lan = subprocess.run(["powershell", "-c", "(Get-NetIPAddress -AddressFamily IPv4 | ? {$_.InterfaceAlias -notmatch 'Loopback'})[0].IPAddress"], capture_output=True, text=True).stdout.strip()
+for path, wanted in (("state", 401), ("settings", 401), ("", 200)):
+    try:
+        got = urllib.request.urlopen("http://%s:8765/%s" % (lan, path), timeout=10).status
+    except urllib.error.HTTPError as e:
+        got = e.code
+    check("another address gets %d for /%s" % (wanted, path), got == wanted, str(got))
+away = "http://%s:8765/" % lan
+ticket = json.loads(urllib.request.urlopen(urllib.request.Request(away + "pair", data=b""), timeout=10).read())
+time.sleep(2)
+picture("allow")
+question = next((w for w in (user32.FindWindowW("#32770", None),) if w), 0)
+check("the PC asks about a new device", question)
+user32.PostMessageW(question, 0x111, 6, 0)  # Yes
+time.sleep(2)
+answer = urllib.request.urlopen(away + "pair?t=" + ticket["ticket"], timeout=10)
+key = (answer.headers.get("Set-Cookie") or "").split(";")[0]
+check("a device that was allowed gets in", urllib.request.urlopen(urllib.request.Request(away + "state", headers={"Cookie": key}), timeout=10).status == 200)
 check("page", b"iPad Deck" in get("") or b"<div id=\"stage\"" in get(""))
 check("settings", len(json.loads(get("config"))["pages"]["Shortcuts"]) >= 6)
 check("clip", get("awake.mp4")[4:8] == b"ftyp")
@@ -56,20 +134,21 @@ state = json.loads(get("state"))
 check("state", {"windows", "notes", "badges", "mix", "peace", "news"} <= set(state), str(sorted(state)))
 text = log.read_text("utf-8", "replace")
 check("news", json.loads(get("news"))["items"] or "Too Many Requests" in text)  # Google limits busy build machines
-check("nothing missing", not re.search(r"No module|ModuleNotFound|ImportError|cannot import|DLL load|taskbar can't be read|flashes are off", text))
+check("nothing missing", not re.search(r"No module|ModuleNotFound|ImportError|cannot import|DLL load|No tray|No app window|can't be listed|Window looks|taskbar can't be read|flashes are off", text))
 print(re.sub(r"(:8765/)\w+", r"\1***", text))
 print("::notice::Log: " + re.sub(r"https?://\S+", "", text)[-900:].replace("\n", "%0A"))
 settings = (data / "deck.json").read_text()
 (data / "deck.json").write_text(settings.replace('"Mute mic"', '"My mic"'))
 check("updates over itself", install() == 0 and wait(False, 10))
-subprocess.Popen([exe, "--quiet"])
+check("still starts with Windows", at_sign_in())
+subprocess.Popen([exe, "--hidden"])
 check("starts after the update", wait(True))
 check("keeps settings", json.loads(get("config"))["pages"]["Shortcuts"][0]["label"] == "My mic")
-subprocess.run([exe, "--stop"], timeout=30)
-check("stops", wait(False, 10))
-subprocess.Popen([exe, "--quiet"])
+window("quit")
+check("closes fully", wait(False, 10))
+subprocess.Popen([exe])
 check("starts again", wait(True))
 subprocess.run([next(app.glob("unins*.exe")), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
 time.sleep(5)
-check("uninstalls", not exe.exists() and not up() and not (menu / "Startup/iPad Deck.lnk").exists())
+check("uninstalls", not exe.exists() and not up() and not at_sign_in())
 check("leaves your settings", (data / "deck.json").exists())

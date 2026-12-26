@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>iPad Deck</title>
+<style>
+:root{color-scheme:dark;--bg:#14161b;--card:#1c1f26;--line:rgba(255,255,255,.09);--soft:rgba(255,255,255,.06);--text:#f3f1ec;--dim:#a9adb8;--gold:#e9c08a;--bad:#f0a196}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:15px/22px "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:208px minmax(0,1fr) 420px;overflow:hidden;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1{font-size:24px;line-height:32px;font-weight:600}
+h2{font-size:16px;line-height:24px;font-weight:600;margin:28px 0 10px}
+p.hint{color:var(--dim);margin-top:4px;max-width:62ch}
+nav{border-right:1px solid var(--line);padding:22px 12px;display:flex;flex-direction:column;gap:4px}
+nav .brand{display:flex;align-items:center;gap:10px;padding:0 10px 20px;font-weight:600;font-size:16px}
+nav .brand img{width:32px;height:32px}
+nav button{height:40px;padding:0 12px;border-radius:10px;text-align:left;color:var(--dim)}
+nav button:hover{background:var(--soft)}
+nav button.on{background:var(--soft);color:var(--text);font-weight:600}
+nav footer{margin-top:auto;padding:0 12px;color:var(--dim);font-size:13px;line-height:20px}
+main{overflow-y:auto;padding:26px 32px 48px}
+section{display:none}section.on{display:block}
+aside{border-left:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.addr{font-size:20px;line-height:28px;font-weight:600;color:var(--gold);user-select:text;margin:4px 0 10px;word-break:break-all}
+#frame{position:relative;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
+#frame iframe{border:0;transform-origin:0 0;pointer-events:none;display:block}
+.row{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>div:first-child{flex:1;min-width:0}
+.row small{display:block;color:var(--dim);font-size:13px;line-height:19px}
+.btn{height:38px;padding:0 16px;border-radius:10px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.1)}
+.btn.main{background:var(--gold);color:#22190c;border-color:transparent;font-weight:600}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:default}
+.field{height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#121419;width:100%;user-select:text}
+select.field{padding-right:6px}
+label.f{display:block;margin-top:14px;font-size:13px;color:var(--dim)}label.f>*{display:block;margin-top:5px;font-size:15px;color:var(--text)}
+.sw{position:relative;width:46px;height:26px;flex:none;border-radius:13px;background:rgba(255,255,255,.18);transition:background .15s}
+.sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--gold)}.sw[aria-checked=true]:after{transform:translateX(20px);background:#22190c}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;border:1px solid var(--line)}
+.seg button{height:32px;padding:0 16px;border-radius:8px;color:var(--dim)}.seg button.on{background:rgba(255,255,255,.16);color:var(--text);font-weight:600}
+.dots{display:flex;flex-wrap:wrap;gap:10px}
+.dots button{display:flex;align-items:center;gap:9px;height:42px;padding:0 14px 0 8px;border-radius:21px;border:1px solid var(--line);background:var(--card)}
+.dots i{width:26px;height:26px;border-radius:13px;border:1px solid rgba(255,255,255,.2)}
+.dots button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:18px}
+.tile{position:relative;height:116px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:14px 6px 0;text-align:center;font-size:14px;cursor:grab}
+.tile:hover{background:#22262f}
+.tile.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.tile.over{outline:2px dashed var(--gold);outline-offset:2px}
+.tile .lab{display:block;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.new{border-style:dashed;color:var(--dim);cursor:pointer}
+.pic{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;border-radius:15px;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.1);font-size:24px;font-weight:600;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain}.pic.app{background:none;border-color:transparent}
+.pic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#cfd6e2}
+.pic svg .f{fill:currentColor;stroke:none}.pic svg .d{fill:currentColor;stroke:none;opacity:.42}.pic svg .l{opacity:.75}.pic svg .x{fill:#24262c;stroke:none}
+#icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:5px}
+#icons .pic{width:48px;height:48px;border-radius:12px;margin:0}#icons .pic svg{width:26px;height:26px}#icons .pic.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.keys{display:flex;flex-wrap:wrap;gap:8px}
+.keys button{height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#121419}.keys button.on{border-color:var(--gold);background:rgba(233,192,138,.14)}
+.keys select{width:150px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{display:flex;align-items:center;height:36px;padding:0 6px 0 14px;border-radius:18px;background:var(--soft);border:1px solid var(--line)}
+.chip button{width:28px;height:28px;margin-left:4px;border-radius:14px;color:var(--dim)}.chip button:hover{background:rgba(255,255,255,.12);color:var(--text)}
+.inline{display:flex;gap:8px}
+.list{max-height:360px;overflow-y:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}
+.list button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;text-align:left}
+.list button:hover,.list button:focus-visible{background:var(--soft)}
+.list .pic{width:34px;height:34px;border-radius:9px;margin:0;font-size:15px;flex:none}.list .pic svg{width:20px;height:20px}
+.list small{color:var(--dim)}
+dialog{margin:auto;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:#1c1f26;color:var(--text);padding:24px;width:560px;max-width:calc(100vw - 40px)}
+dialog::backdrop{background:rgba(8,9,12,.66)}
+dialog h1{font-size:20px;line-height:28px}
+.ends{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+#status{position:fixed;left:50%;bottom:18px;transform:translate(-50%,10px);padding:9px 18px;border-radius:19px;background:#2b3a32;color:#c9ecd8;opacity:0;transition:.2s;pointer-events:none}
+#status.on{opacity:1;transform:translate(-50%,0)}#status.err{background:#4a2824;color:#ffd5ce}
+.check{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--dim)}.check input{width:18px;height:18px;accent-color:#e9c08a}
+@media (max-width:1130px){body{grid-template-columns:176px minmax(0,1fr) 340px}main{padding:24px 22px 48px}}
+</style></head><body>
+<nav aria-label="Settings"><div class="brand"><img src="/settings/icon.png" alt="">iPad Deck</div></nav>
+<main id="main"></main>
+<aside>
+ <div class="box"><strong>On your iPad, open Safari at</strong><div class="addr" id="addr"></div>
+  <button class="btn" id="copy">Copy address</button>
+  <p class="hint">Both need to be on the same network. The first time, this PC asks you to allow the iPad.</p></div>
+ <div><div class="row" style="padding-top:0"><div><strong>Preview</strong></div><div class="seg" id="turn"><button class="on">Landscape</button><button>Portrait</button></div></div>
+ <div id="frame"><iframe src="/?preview" title="Preview of the deck" tabindex="-1"></iframe></div></div>
+</aside>
+<div id="status" role="status"></div>
+<dialog id="add" aria-labelledby="addT"></dialog>
+<dialog id="bye" aria-labelledby="byeT"><h1 id="byeT">Close iPad Deck?</h1><p class="hint">Keep it running to go on using your iPad. You'll find it near the clock.</p>
+ <label class="check"><input type="checkbox" id="always">Do this every time</label>
+ <div class="ends"><button class="btn" data-x="stay">Cancel</button><button class="btn bad" data-x="quit">Close fully</button><button class="btn main" data-x="hide">Hide in tray</button></div></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v);}e.append(...kids.filter(k=>k!=null));return e;};
+let D,C,buttons,chosen=-1,apps=null,symbols={},timer=0,page='Shortcuts';
+const look=()=>C.look||(C.look={});
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Something went wrong');return d;}
+function say(t,bad){const s=$('#status');s.textContent=t;s.className='on'+(bad?' err':'');clearTimeout(say.t);say.t=setTimeout(()=>s.className='',bad?5000:1400);}
+function save(parts){Object.assign(save.next??={},parts);clearTimeout(timer);timer=setTimeout(async()=>{const p=save.next;save.next=null;try{await api('/settings/save',p);say('Saved');}catch(e){say(e.message,true);}},350);}
+const saveButtons=()=>save({buttons});
+
+/* pictures */
+function pic(b,cls=''){const p=el('span',{class:'pic '+cls});
+ if(b.icon&&symbols[b.icon])p.innerHTML='<svg viewBox="0 0 24 24">'+symbols[b.icon]+'</svg>';
+ else if(b.app&&!b.icon){p.classList.add('app');const i=el('img',{alt:'',loading:'lazy',src:'/icon?k=app&n='+encodeURIComponent(b.app)});i.onerror=()=>{p.classList.remove('app');p.textContent=(b.label||b.app).charAt(0);};p.append(i);}
+ else p.textContent=b.icon||(b.label||'?').charAt(0);
+ return p;}
+function does(b){return b.card==='eq'?'Opens the equalizer card':b.background?'Opens YouTube Music and its card':b.keys?'Presses '+b.keys.split('+').map(k=>k.length>1?k[0].toUpperCase()+k.slice(1):k.toUpperCase()).join(' + '):b.app?'Opens '+b.app:b.open?'Opens '+b.open.replace(/^shell:AppsFolder\\/,''):'Runs a command';}
+
+/* shortcuts */
+const READY=[
+ {label:'Mute mic',icon:'mic',keys:'ctrl+shift+f9',note:'Set the same keys in Discord or your call app'},
+ {label:'Deafen',icon:'headphones',keys:'ctrl+shift+f10',note:'Set the same keys in Discord'},
+ {label:'Screenshot',icon:'camera',keys:'win+shift+s'},{label:'Desktop',icon:'desktop',keys:'win+d'},{label:'Files',icon:'folder',keys:'win+e'},
+ {label:'Downloads',icon:'download',open:'%USERPROFILE%\\Downloads'},{label:'Tasks',icon:'chart',keys:'ctrl+shift+esc'},
+ {label:'Clipboard',icon:'clipboard',keys:'win+v'},{label:'All windows',icon:'work',keys:'win+tab'},{label:'Settings',icon:'settings',keys:'win+i'},
+ {label:'Peace',icon:'equalizer',card:'eq',open:'%ProgramFiles%\\EqualizerAPO\\config\\Peace.exe',note:'Equalizer card, with Peace installed'},
+ {label:'Music',app:'YouTube Music',background:true,open:'https://music.youtube.com',note:'YouTube Music card'}];
+function shortcuts(s){
+ s.replaceChildren(el('h1',{},'Shortcuts'),el('p',{class:'hint'},'Drag to reorder. Choose one to change it. The deck holds up to 12.'));
+ const grid=el('div',{id:'tiles'});let from=-1;
+ buttons.forEach((b,i)=>{const t=el('button',{class:'tile'+(i===chosen?' on':''),draggable:true,title:does(b),onclick:()=>{chosen=i;shortcuts(s);$('#edit input')?.focus();},
+   ondragstart:e=>{from=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',i);},ondragover:e=>{e.preventDefault();t.classList.add('over');},ondragleave:()=>t.classList.remove('over'),
+   ondrop:e=>{e.preventDefault();if(from<0||from===i)return shortcuts(s);buttons.splice(i,0,buttons.splice(from,1)[0]);chosen=i;saveButtons();shortcuts(s);}},pic(b),el('span',{class:'lab'},b.label));grid.append(t);});
+ if(buttons.length<12)grid.append(el('button',{class:'tile new',onclick:()=>adding(s)},el('span',{class:'pic'},'+'),el('span',{class:'lab'},'Add')));
+ s.append(grid);
+ const b=buttons[chosen];if(!b)return;
+ const move=n=>{const to=chosen+n;buttons.splice(to,0,buttons.splice(chosen,1)[0]);chosen=to;saveButtons();shortcuts(s);};
+ const redo=()=>{saveButtons();const t=grid.children[chosen];t.replaceChildren(pic(b),el('span',{class:'lab'},b.label));t.title=does(b);};
+ const e=el('div',{class:'box',id:'edit',style:'margin-top:20px'},
+  el('div',{class:'inline'},el('div',{style:'flex:1'},el('strong',{},'Change shortcut'),el('p',{class:'hint'},does(b))),
+   el('button',{class:'btn',disabled:chosen===0,onclick:()=>move(-1),'aria-label':'Move earlier'},'←'),el('button',{class:'btn',disabled:chosen===buttons.length-1,onclick:()=>move(1),'aria-label':'Move later'},'→'),
+   el('button',{class:'btn bad',onclick:()=>{const gone=b.label;buttons.splice(chosen,1);chosen=-1;saveButtons();shortcuts(s);say(gone+' removed');}},'Remove')),
+  el('label',{class:'f'},'Name',el('input',{class:'field',maxLength:24,value:b.label,oninput:x=>{if(x.target.value.trim()){b.label=x.target.value.trim();redo();}}})));
+ if(b.keys)e.append(el('label',{class:'f'},'Keys to press'),keys(b.keys,k=>{b.keys=k;redo();}));
+ else if(b.open&&!b.app&&!b.card&&!b.open.startsWith('shell:'))e.append(el('label',{class:'f'},'Website, file or folder',el('input',{class:'field',value:b.open,onchange:x=>{if(x.target.value.trim()){b.open=address(x.target.value);redo();}}})));
+ e.append(el('label',{class:'f'},'Picture'),icons(b,redo));s.append(e);}
+function address(t){t=t.trim().replace(/^"|"$/g,'');return /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(t)&&!/\.(exe|lnk|bat|txt|pdf|docx?|xlsx?|pptx?|png|jpe?g|mp[34]|zip)$/i.test(t)?'https://'+t:t;}
+function icons(b,done){const g=el('div',{id:'icons'});
+ const draw=()=>{g.replaceChildren();if(b.app)add({app:b.app,label:b.label},!b.icon,()=>delete b.icon,"The app's own icon");
+  Object.keys(symbols).forEach(n=>add({icon:n},b.icon===n,()=>b.icon=n,n));
+  const own=b.icon&&!symbols[b.icon]?b.icon:'';g.append(el('input',{class:'field',style:'width:48px;height:48px;text-align:center;padding:0;font-size:22px',maxLength:4,placeholder:'🙂',value:own,title:'Type an emoji','aria-label':'Emoji',onchange:x=>{const v=x.target.value.trim();if(v){b.icon=v;done();draw();}}}));};
+ const add=(p,on,set,name)=>{const x=pic(p,on?'on':'');const k=el('button',{'aria-label':name,title:name,onclick:()=>{set();done();draw();}},x);g.append(k);};
+ draw();return g;}
+function keys(now,done){const parts=new Set((now||'').split('+').filter(Boolean)),mods=['ctrl','shift','alt','win'];let key=[...parts].find(k=>!mods.includes(k))||'';
+ const tell=()=>{const m=mods.filter(k=>parts.has(k));if(key)done([...m,key].join('+'));};
+ const nice=k=>({esc:'Esc',pageup:'Page Up',pagedown:'Page Down',printscreen:'Print Screen',playpause:'Play or pause',volumeup:'Volume up',volumedown:'Volume down'}[k]||(k.length>1?k[0].toUpperCase()+k.slice(1):k.toUpperCase()));
+ return el('div',{class:'keys',style:'margin-top:5px'},...mods.map(m=>{const b=el('button',{class:parts.has(m)?'on':'','aria-pressed':parts.has(m),onclick:()=>{parts.has(m)?parts.delete(m):parts.add(m);b.classList.toggle('on');b.setAttribute('aria-pressed',parts.has(m));tell();}},nice(m));return b;}),
+  el('select',{class:'field','aria-label':'Key',onchange:e=>{key=e.target.value;tell();}},el('option',{value:''},'Choose a key'),...D.keys.filter(k=>!mods.includes(k)).sort((a,b)=>(a.length>1)-(b.length>1)||a.localeCompare(b,'en',{numeric:true})).map(k=>el('option',{value:k,selected:k===key},nice(k)))));}
+function adding(s){const d=$('#add');let tab='Apps';
+ const put=b=>{const {note,...c}=b;buttons.push(c);chosen=buttons.length-1;saveButtons();d.close();shortcuts(s);};
+ const draw=async()=>{const body=el('div',{style:'margin-top:16px;min-height:300px'});
+  d.replaceChildren(el('h1',{id:'addT'},'Add a shortcut'),el('div',{class:'seg',style:'margin-top:14px'},...['Apps','Ready-made','Website or file','Keys'].map(n=>el('button',{class:n===tab?'on':'',onclick:()=>{tab=n;draw();}},n))),body,
+   el('div',{class:'ends'},el('button',{class:'btn',onclick:()=>d.close()},'Cancel')));
+  if(tab==='Apps'){const list=el('div',{class:'list'}),q=el('input',{class:'field',placeholder:'Search your apps','aria-label':'Search your apps',oninput:()=>fill()});body.append(q,list);q.focus();
+   const fill=()=>{const t=q.value.trim().toLowerCase();const f=apps.filter(a=>a.name.toLowerCase().includes(t));list.replaceChildren(...f.slice(0,t?60:400).map(a=>{const b=a.open?{label:a.name.slice(0,24),open:a.open}:{label:a.name.slice(0,24),app:a.name};return el('button',{onclick:()=>put(b)},pic(b),a.name);}));if(!f.length)list.append(el('p',{class:'hint',style:'padding:14px'},'No app with that name.'));};
+   if(!apps){list.append(el('p',{class:'hint',style:'padding:14px'},'Looking for your apps…'));try{apps=(await api('/settings/apps')).apps;}catch(e){list.replaceChildren(el('p',{class:'hint',style:'padding:14px'},e.message));return;}}fill();}
+  else if(tab==='Ready-made')body.append(el('div',{class:'list'},...READY.map(b=>el('button',{onclick:()=>put(b)},pic(b),el('span',{},b.label,el('small',{style:'display:block'},b.note||does(b)))))));
+  else{const web=tab!=='Keys',b=web?{label:'',icon:'globe',open:''}:{label:'',icon:'keyboard',keys:''};
+   const go=el('button',{class:'btn main',disabled:true,onclick:()=>{if(web){b.open=address(b.open);if(!/^https?:/i.test(b.open))b.icon='folder';}put(b);}},'Add');
+   const ok=()=>go.disabled=!(b.label&&(web?b.open.trim():b.keys));
+   const name=el('label',{class:'f'},'Name',el('input',{class:'field',maxLength:24,oninput:e=>{b.label=e.target.value.trim();ok();}}));
+   body.append(name,web?el('label',{class:'f'},'Website, file or folder',el('input',{class:'field',placeholder:'youtube.com  or  D:\\Photos',oninput:e=>{b.open=e.target.value;ok();}})):el('label',{class:'f'},'Keys to press'));
+   if(!web)body.append(keys('',k=>{b.keys=k;ok();}));name.querySelector('input').focus();d.querySelector('.ends').append(go);}};
+ draw();if(!d.open)d.showModal();}
+
+/* small parts */
+function toggle(title,note,on,set){const b=el('button',{class:'sw',role:'switch','aria-checked':String(on),'aria-label':title,onclick:()=>{on=!on;b.setAttribute('aria-checked',on);set(on);}});return el('div',{class:'row'},el('div',{},title,note?el('small',{},note):null),b);}
+function seg(title,note,options,now,set){const g=el('div',{class:'seg'},...options.map(([v,n])=>{const b=el('button',{class:v===now?'on':'',onclick:()=>{[...g.children].forEach(x=>x.classList.toggle('on',x===b));set(v);}},n);return b;}));return el('div',{class:'row'},el('div',{},title,note?el('small',{},note):null),g);}
+function dots(options,now,set){const g=el('div',{class:'dots'},...options.map(([v,n,c])=>{const b=el('button',{class:v===now?'on':'',onclick:()=>{[...g.children].forEach(x=>x.classList.toggle('on',x===b));set(v);}},el('i',{style:'background:'+c}),n);return b;}));return g;}
+function chips(list,name,off){return el('div',{class:'chips'},...list.map((x,i)=>el('span',{class:'chip'},name(x),el('button',{'aria-label':'Remove '+name(x),onclick:()=>off(i)},'✕'))));}
+const setLook=(k,v)=>{look()[k]=v;save({look:C.look});};
+
+/* look */
+function looks(s){const l=look();s.replaceChildren(el('h1',{},'Look'),el('p',{class:'hint'},'Changes show on the iPad right away.'),
+ el('h2',{},'Accent colour'),dots([['gold','Gold','#e9c08a'],['coral','Coral','#ee9a86'],['rose','Rose','#e9a3bd'],['violet','Violet','#b9a8ee'],['blue','Blue','#8fbcf0'],['mint','Mint','#8fd6bd'],['white','White','#e8e6e0']],l.accent||'gold',v=>setLook('accent',v)),
+ el('h2',{},'Background'),dots([['song','Match the song','conic-gradient(#8a4a5a,#4a5a8a,#4a7a5a,#8a7a4a,#8a4a5a)'],['graphite','Graphite','#23262c'],['ocean','Ocean','#173a55'],['forest','Forest','#1e4436'],['plum','Plum','#43294f'],['wine','Wine','#54252f'],['sand','Sand','#5a4a35']],l.background||'song',v=>setLook('background',v)),
+ el('h2',{},'Show on the deck'),el('div',{class:'box'},
+  toggle('Pet','Choose which one with the paw on the iPad',l.pet!==false,v=>setLook('pet',v)),
+  toggle('Music card','Pick YouTube Music songs from the iPad',l.music!==false,v=>setLook('music',v)),
+  toggle('Equalizer card',D.equalizer?'Switches between your Peace configurations':'Needs Peace, which isn’t installed on this PC',l.equalizer!==false,v=>setLook('equalizer',v)),
+  seg('Clock',null,[[false,'12 hour'],[true,'24 hour']],!!l.clock24,v=>setLook('clock24',v))));}
+
+/* weather and news */
+const REGIONS={AU:'Australia',CA:'Canada',HK:'Hong Kong',IN:'India',ID:'Indonesia',IE:'Ireland',MY:'Malaysia',NZ:'New Zealand',NG:'Nigeria',PK:'Pakistan',PH:'Philippines',SG:'Singapore',ZA:'South Africa',GB:'United Kingdom',US:'United States'};
+function top_(s){const n=C.news||(C.news={topics:[]}),keep=()=>save({news:C.news}),w=C.weather;
+ const q=el('input',{class:'field',placeholder:'Search for a city or town','aria-label':'Search for a city or town'}),found=el('div');
+ const find=async()=>{if(q.value.trim().length<2)return;try{const r=await api('/settings/places?q='+encodeURIComponent(q.value.trim()));found.replaceChildren(el('div',{class:'list'},...r.places.map(p=>el('button',{onclick:()=>{C.weather={place:p.place,latitude:p.latitude,longitude:p.longitude};save({weather:C.weather});top_(s);}},p.place,el('small',{},p.where)))));if(!r.places.length)found.replaceChildren(el('p',{class:'hint'},'No place with that name.'));}catch(e){found.replaceChildren(el('p',{class:'hint'},'Couldn’t search. Check your internet connection.'));}};
+ q.onkeydown=e=>{if(e.key==='Enter')find();};
+ const t=el('input',{class:'field',placeholder:'Technology, a team, a game…','aria-label':'New topic'}),add=()=>{const v=t.value.trim();if(!v||n.topics.length>=12)return;n.topics.push(v);keep();top_(s);s.querySelector('[aria-label="New topic"]').focus();};t.onkeydown=e=>{if(e.key==='Enter')add();};
+ const regions={...REGIONS};if(n.region&&!regions[n.region])regions[n.region]=n.region;
+ s.replaceChildren(el('h1',{},'Weather and news'),el('h2',{},'Weather'),
+  el('div',{class:'box'},el('div',{class:'row'},el('div',{},w?(w.place||'Your place'):'No place chosen',el('small',{},w?'Shown at the top of the deck':'Weather is off')),w?el('button',{class:'btn',onclick:()=>{C.weather=null;save({weather:null});top_(s);}},'Turn off'):null),
+   el('div',{class:'inline'},q,el('button',{class:'btn',onclick:find},'Search')),found,
+   el('div',{style:'height:12px'}),seg('Temperature',null,[['c','°C'],['f','°F']],look().units||'c',v=>setLook('units',v))),
+  el('h2',{},'News'),el('div',{class:'box'},toggle('News line','Headlines that run along the top',n.on!==false,v=>{n.on=v;keep();}),
+   el('div',{class:'row',style:'display:block'},el('div',{},'Topics',el('small',{},'World, Nation, Business, Technology, Entertainment, Sport, Science, Health, or any words')),
+    chips(n.topics,x=>x.name||x,i=>{n.topics.splice(i,1);keep();top_(s);}),el('div',{class:'inline'},t,el('button',{class:'btn',onclick:add},'Add'))),
+   el('div',{class:'row'},el('div',{},'Country'),el('select',{class:'field',style:'width:210px','aria-label':'Country',onchange:e=>{n.region=e.target.value;keep();}},...Object.entries(regions).map(([k,v])=>el('option',{value:k,selected:k===(n.region||'US')},v))))));}
+
+/* notifications and windows */
+function alerts(s){const n=C.notifications||(C.notifications={}),w=C.windows||(C.windows={}),keep=()=>save({notifications:n}),keepW=()=>save({windows:w});n.hide??=[];w.hide??=[];
+ const pick=(from,hidden,done,label)=>{const left=from.filter(x=>!hidden.some(h=>h.toLowerCase()===x.toLowerCase()));return el('select',{class:'field',style:'width:240px','aria-label':label,disabled:!left.length,onchange:e=>{if(e.target.value){hidden.push(e.target.value);done();alerts(s);}}},el('option',{value:''},left.length?label:'Nothing to choose now'),...left.map(x=>el('option',{},x)));};
+ s.replaceChildren(el('h1',{},'Notifications and windows'),el('h2',{},'Notifications'),el('div',{class:'box'},
+  toggle('Show notifications','Numbers on icons, the bell and the list',n.on!==false,v=>{n.on=v;keep();}),
+  toggle('Show message text','Turn off if others can see your iPad',n.preview!==false,v=>{n.preview=v;keep();}),
+  el('div',{class:'row',style:'display:block'},el('div',{},'Apps to leave out',el('small',{},'Apps that have sent something lately')),chips(n.hide,x=>x,i=>{n.hide.splice(i,1);keep();alerts(s);}),pick(D.senders,n.hide,keep,'Choose an app'))),
+  el('h2',{},'Open windows'),el('div',{class:'box'},el('div',{},'Windows to leave out',el('small',{style:'display:block;color:var(--dim)'},'These don’t show in the row of open windows')),chips(w.hide,x=>x,i=>{w.hide.splice(i,1);keepW();alerts(s);}),pick(D.windows,w.hide,keepW,'Choose a window')));}
+
+/* devices and app */
+const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<2?'Used just now':m<60?`Used ${m} minutes ago`:m<2880?`Used ${Math.round(m/60)} hours ago`:`Used ${Math.round(m/1440)} days ago`;};
+function devices(s){s.replaceChildren(el('h1',{},'Devices'),el('p',{class:'hint'},'These can control this PC. Remove one and it has to ask again.'),
+ el('div',{class:'box',style:'margin-top:18px'},...(D.devices.length?D.devices.map(d=>el('div',{class:'row'},el('div',{},d.name,el('small',{},ago(d.seen))),el('button',{class:'btn bad',onclick:async()=>{try{await api('/settings/forget',{id:d.id});await load();say(d.name+' removed');devices(s);}catch(e){say(e.message,true);}}},'Remove'))):[el('p',{class:'hint',style:'margin:0'},'No devices yet. Open the address on your iPad and tap Connect.')])));}
+function app(s){const a=C.app||(C.app={});s.replaceChildren(el('h1',{},'App'),el('div',{class:'box',style:'margin-top:18px'},
+ toggle('Start with Windows','Starts hidden in the tray when you sign in',D.autostart,async v=>{try{D.autostart=(await api('/window/autostart',{on:v})).autostart;say('Saved');}catch(e){say(e.message,true);}}),
+ seg('When I close this window',null,[['ask','Ask'],['tray','Hide in tray'],['quit','Close fully']],a.close||'ask',v=>{a.close=v;save({app:a});})),
+ el('div',{class:'inline',style:'margin-top:18px'},el('button',{class:'btn',onclick:()=>api('/window/hide',{})},'Hide in tray now'),el('button',{class:'btn bad',onclick:()=>askClose()},'Close…')));}
+
+/* closing */
+window.askClose=()=>{const d=$('#bye');$('#add').close();if(!d.open)d.showModal();d.querySelector('.main').focus();};
+$('#bye').addEventListener('click',async e=>{const x=e.target.dataset.x;if(!x)return;$('#bye').close();if(x==='stay')return;try{await api('/window/'+x,{remember:$('#always').checked});}catch(e){}});
+
+/* frame */
+const PAGES={Shortcuts:shortcuts,Look:looks,'Weather and news':top_,Notifications:alerts,Devices:devices,App:app};
+function open_(n){page=n;document.querySelectorAll('nav button').forEach(b=>{const on=b.textContent===n;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});const s=el('section',{class:'on'});$('#main').replaceChildren(s);$('#main').scrollTop=0;PAGES[n](s);}
+let tall=false;function fit(){const f=$('#frame'),i=f.firstElementChild,W=tall?768:1024,H=tall?1004:748,w=tall?Math.min(f.parentElement.clientWidth,300):f.parentElement.clientWidth,k=w/W;f.style.width=w+'px';f.style.height=Math.round(H*k)+'px';i.style.width=W+'px';i.style.height=H+'px';i.style.transform=`scale(${k})`;}
+$('#turn').onclick=e=>{const b=e.target.closest('button');if(!b)return;tall=b.textContent==='Portrait';[...$('#turn').children].forEach(x=>x.classList.toggle('on',x===b));fit();};
+addEventListener('resize',fit);
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(D.address);}catch{const r=document.createRange();r.selectNodeContents($('#addr'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy');}say('Address copied');};
+async function load(){D=await api('/settings/data');C=D.config;buttons=Object.values(C.pages).flat();$('#addr').textContent=D.address.replace('http://','');$('footer').textContent='Version '+D.version;}
+(async()=>{const nav=$('nav');Object.keys(PAGES).forEach(n=>nav.append(el('button',{onclick:async()=>{if(n==='Devices'||n==='Notifications')await load().catch(()=>{});open_(n);}},n)));nav.append(el('footer'));
+ try{await load();}catch(e){$('#main').textContent='The deck isn’t answering. Close this window and open iPad Deck again.';return;}
+ fit();const f=$('#frame iframe'),grab=()=>{try{symbols=f.contentWindow.deckSymbols();if(page==='Shortcuts')open_('Shortcuts');}catch(e){setTimeout(grab,200);}};open_('Shortcuts');grab();
+ /* no preview to keep going while the window is hidden */
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){f.src='about:blank';}else{f.src='/?preview';api('/settings/data').then(d=>{D.address=d.address;$('#addr').textContent=d.address.replace('http://','');}).catch(()=>{});}});})();
+</script></body></html>
