@@ -1,7 +1,7 @@
 """iPad Deck: turns an old iPad (iOS 9 Safari) into a control panel for Windows.
 Start it with "Start Deck.bat". Edit apps and buttons in deck.json, looks in page.html.
 It runs hidden. Messages go to deck.log. "Stop Deck.bat" ends it."""
-import asyncio, base64, ctypes, hashlib, json, math, os, queue, re, secrets, socket, struct
+import asyncio, base64, ctypes, hashlib, json, math, os, queue, re, secrets, socket, sqlite3, struct
 import subprocess, sys, threading, time, urllib.request, zlib
 import email.utils
 import xml.etree.ElementTree as ET
@@ -444,7 +444,9 @@ class Windows(threading.Thread):
                 name = "YouTube Music" if "YouTube Music" in title else title  # a site installed as an app
                 if find_shortcut(name):
                     kind, icon = "app", name
+            waiting = re.match(r"\((\d{1,3})\+?\) ", title) if key not in self.BROWSERS else None
             apps[hwnd] = {"id": str(hwnd), "name": name, "k": kind, "n": icon, "title": title,
+                          "count": int(waiting[1]) if waiting else 0,  # Discord and others put it in the title
                           "on": hwnd == front and not u.IsIconic(hwnd)}
         names = [a["name"] for a in apps.values()]
         for app in apps.values():
@@ -1073,10 +1075,167 @@ def get_picture(url):
     return PICTURES[url]
 
 
+# ------------------------------------------------------------- notifications
+class Notices(threading.Thread):
+    """Reads the notifications Windows keeps for its notification centre. It only looks: clearing
+    on the iPad doesn't touch the ones on the PC. Nothing in them is written to the log."""
+    FILE = r"%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db"
+    VAGUE = {"files", "file", "explorer", "settings", "windows", "microsoft", "program", "desktop", "store"}
+
+    def __init__(self, path=None):
+        super().__init__(daemon=True)
+        self.path = path or os.path.expandvars(self.FILE)
+        self.state, self.items, self.badges = None, [], {}
+        self.db, self.said, self.names = None, None, {}
+        self.since, self.seen, self.cleared = time.time(), {}, 0  # older ones are listed but don't count
+        self.lock = Lock()
+        self.start()
+
+    def run(self):
+        while True:
+            try:
+                self.look()
+                pause = 0.8
+            except Exception as e:
+                pause, self.db = 5, None
+                if type(e) is not self.said:
+                    self.said, self.state = type(e), None
+                    print("Notifications are off:", type(e).__name__, str(e)[:200])
+            time.sleep(pause)
+
+    def read(self):
+        if not self.db:
+            if not os.path.exists(self.path):
+                raise FileNotFoundError("Windows has no notification store at the usual place")
+            uri = "file:" + quote(self.path.replace("\\", "/"), safe="/:") + "?mode=ro"
+            self.db = sqlite3.connect(uri, uri=True, timeout=2, check_same_thread=False)
+        return self.db.execute(
+            "SELECT n.Id, n.ArrivalTime, n.Payload, h.PrimaryId FROM Notification n "
+            "JOIN NotificationHandler h ON n.HandlerId = h.RecordId "
+            "WHERE n.Type = 'toast' ORDER BY n.ArrivalTime DESC LIMIT 60").fetchall()
+
+    @staticmethod
+    def words(payload):
+        """The lines of text a notification shows."""
+        if isinstance(payload, bytes):
+            payload = payload.decode("utf-16" if payload[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace")
+        try:
+            root = ET.fromstring(re.sub(r"^\s*<\?xml.*?\?>", "", (payload or "").strip("\0 \r\n\t\ufeff")))
+        except ET.ParseError:
+            return []
+        lines = [" ".join("".join(t.itertext()).split()) for t in root.iterfind(".//binding//text")
+                 if t.get("placement") != "attribution"]
+        return [t for t in lines if t and not t.startswith("{")]
+
+    @staticmethod
+    def plain(text):
+        return re.sub(r"[\W_]+", "", text).lower()
+
+    def matches(self, ident, name, *labels):
+        """Does a window or shortcut belong to the program that sent the notification?"""
+        whole, name = self.plain(ident), self.plain(name)
+        for label in map(self.plain, labels):
+            if label and (label == name or label == whole or (len(label) > 4 and label not in self.VAGUE and label in whole)):
+                return True
+        return False
+
+    def window(self, ident, name):
+        return next((w for w in WINDOWS.items if self.matches(ident, name, w["n"], w["name"])), None)
+
+    def name_of(self, ident):
+        kept = self.names.get(ident)
+        if kept and time.time() < kept[1]:
+            return kept[0]
+        name = ""
+        try:
+            import winreg
+            for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                try:
+                    with winreg.OpenKey(root, "SOFTWARE\\Classes\\AppUserModelId\\" + ident) as key:
+                        name = str(winreg.QueryValueEx(key, "DisplayName")[0])
+                        break
+                except OSError:
+                    pass
+        except ImportError:
+            pass
+        if not name or name.startswith(("ms-resource", "@")):
+            window = self.window(ident, "")
+            if window:
+                name = window["n"] if window["k"] == "app" else Windows.LABEL.get(window["n"], window["name"])
+            elif ident.lower().startswith(("windows.", "microsoft.windows.")):
+                name = "Windows"
+            else:  # "5319275A.WhatsAppDesktop_cv1g!App" or "C:\\Tools\\thing.exe"
+                part = re.split(r"[\\/]", ident)[-1].split("!")[0].split("_")[0]
+                part = re.sub(r"\.exe$", "", part, flags=re.I).split(".")[-1]
+                name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", part) or "Notification"
+                name = {"Whats App Desktop": "WhatsApp", "MSTeams": "Teams", "Outlook For Windows": "Outlook"}.get(name, re.sub(r" (Desktop|App)$", "", name))
+        self.names[ident] = (name[:40], time.time() + 600)
+        return name[:40]
+
+    def look(self):
+        setting = load_config().get("notifications") or {}
+        hide = [self.plain(h) for h in setting.get("hide", [])]
+        items = []
+        for ident, arrival, payload, sender in self.read():
+            at = arrival / 1e7 - 11644473600
+            if at <= self.cleared:
+                continue
+            lines, name = self.words(payload), self.name_of(sender)
+            if not lines or self.plain(name) in hide:
+                continue
+            window = self.window(sender, name)
+            if window and window["on"]:  # that program is in front, so it's being read
+                self.seen[sender] = time.time()
+            kind, icon = (window["k"], window["n"]) if window else ("app", name)
+            if setting.get("preview", True):
+                title, text = lines[0], " ".join(lines[1:])
+            else:
+                title, text = "New notification", ""
+            items.append({"id": "%s-%d" % (ident, arrival), "app": name, "title": title[:120], "text": text[:300],
+                          "at": int(at), "k": kind, "n": icon, "sender": sender,
+                          "new": at > max(self.since, self.seen.get(sender, 0))})
+        with self.lock:
+            self.items = items[:40]
+        self.badges = {b["app"].lower(): self.badge(b["app"]) for page in load_config()["pages"].values()
+                       for b in page if "app" in b}
+        shown = [(i["id"], i["new"], i["k"], i["n"], i["app"]) for i in self.items]
+        self.state = {"v": hashlib.md5(repr(shown).encode()).hexdigest()[:10],
+                      "n": sum(i["new"] for i in self.items)}
+
+    def badge(self, *labels):
+        """The number on an icon: unread notifications, or the program's own count if that is higher."""
+        own = [w["count"] for w in WINDOWS.items if set(map(self.plain, labels)) & {self.plain(w["name"]), self.plain(w["n"])}]
+        return max([sum(i["new"] for i in self.items if self.matches(i["sender"], i["app"], *labels))] + own)
+
+    def list(self):
+        with self.lock:
+            return [{k: v for k, v in i.items() if k != "sender"} for i in self.items]
+
+    def clear(self):
+        self.cleared = time.time()
+        with self.lock:
+            self.items = []
+
+    def open(self, ident):
+        item = next((i for i in self.items if i["id"] == ident), None)
+        if not item:
+            raise ValueError("That notification is gone")
+        self.seen[item["sender"]] = time.time()
+        for i in self.items:
+            i["new"] = i["new"] and i["sender"] != item["sender"]
+        window = self.window(item["sender"], item["app"])
+        if window:
+            if not window["on"]:
+                WINDOWS.switch(window["id"])
+        elif find_shortcut(item["app"]):
+            os.startfile(find_shortcut(item["app"]))
+
+
 # ---------------------------------------------------------------- web server
 def read_state():
     state = {"version": str(os.stat(CONFIG).st_mtime_ns), "design": str(os.stat(PAGE_FILE).st_mtime_ns),
-             "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": WINDOWS.items,
+             "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": [dict(w, b=NOTICES.badge(w["name"], w["n"])) for w in WINDOWS.items],
+             "notes": NOTICES.state, "badges": NOTICES.badges,
              "peace": PEACE.state, "ytm": MUSIC.sound()}
     try:
         state["mix"] = AUDIO.call(AUDIO.snapshot)
@@ -1151,6 +1310,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(204, b"")
             elif path == "news":
                 self.reply(200, {"version": NEWS.version, "items": NEWS.items, "now": int(time.time())})
+            elif path == "notes":
+                self.reply(200, {"items": NOTICES.list(), "now": int(time.time())})
             elif path == "music":
                 self.reply(200, MUSIC.page(q["k"], q.get("q", "")))
             elif path == "pic":
@@ -1213,6 +1374,8 @@ class Handler(BaseHTTPRequestHandler):
                 MUSIC.change(v=max(0.0, min(1.0, float(q["v"]))), **({"m": False} if float(q["v"]) else {}))
             elif path == "mute" and q["id"] == "ytmusic":
                 MUSIC.change(m=q["on"] == "1")
+            elif path == "notes":
+                NOTICES.open(q["open"]) if q.get("open") else NOTICES.clear()
             elif path == "peace":
                 PEACE.choose(q["n"]) if q.get("n") else PEACE.show()
             elif path == "awake":  # how the iPad is being kept awake, for the log
@@ -1281,7 +1444,7 @@ class Server(ThreadingHTTPServer):
 
 
 def main():
-    global TOKEN, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE
+    global TOKEN, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE, NOTICES
     if not stop_running():
         fail("An older deck is still running.\n\nClose its black window, then start the deck again.")
     if "--stop" in sys.argv:
@@ -1293,7 +1456,7 @@ def main():
     except Exception as e:
         fail("Problem in deck.json:\n\n%s: %s" % (type(e).__name__, e))
     AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS = ComWorker(), NowPlaying(), Video(), Music(), News(), Weather(), Windows()
-    PEACE = Peace()
+    PEACE, NOTICES = Peace(), Notices()
     AUDIO.ready.wait(20)
     if AUDIO.error:
         print("Volume control is off:", AUDIO.error)

@@ -11,14 +11,17 @@ Turn an old iPad into a control panel for your Windows PC. It was made for an iP
 - **Mixer:** volume and mute for each app, plus YouTube Music's own volume.
 - **YouTube Music:** pick songs and playlists, or search, from the iPad.
 - **Equalizer:** switch between configurations saved in Peace, the interface for Equalizer APO.
+- **Notifications:** unread numbers on app icons, a bell with the total, and a list. Tap one to open its app on the PC.
 - **Player:** the current song and its position, with video in a card or full screen.
 - **Top bar:** time, weather, scrolling news, and a pet that does tricks when you tap it.
 
 It has landscape and portrait layouts, and changes on the PC show on the iPad right away.
 
-| Equalizer | Pets | Portrait |
-|---|---|---|
-| ![Equalizer card](docs/equalizer.png) | ![Pet picker](docs/pets.png) | ![Portrait layout](docs/portrait.png) |
+| Notifications | Equalizer |
+|---|---|
+| ![Notification list](docs/notifications.png) | ![Equalizer card](docs/equalizer.png) |
+| **Pets** | **Portrait** |
+| ![Pet picker](docs/pets.png) | ![Portrait layout](docs/portrait.png) |
 
 ## What you need
 
@@ -78,11 +81,21 @@ Weather is off until you add a place at the top of `deck.json`:
 
 `topics` can be `World`, `Nation`, `Business`, `Technology`, `Entertainment`, `Sport`, `Science`, `Health`, or any words to search for. `region` is a two-letter country code.
 
+### Notifications
+
+The deck shows the notifications Windows keeps for its notification centre. An app's number clears when you open that app. **Clear all** clears the list on the iPad only.
+
+To show app names without the message text, or to leave some apps out, add this to `deck.json`:
+
+```json
+"notifications": {"preview": false, "hide": ["App name"]},
+```
+
 ## How it works
 
 | File | What it does |
 |---|---|
-| `deck.py` | The server on the PC: volume, windows, key presses, music, news and weather |
+| `deck.py` | The server on the PC: volume, windows, key presses, music, notifications, news and weather |
 | `page.html` | Everything the iPad shows |
 | `deck.json` | Your settings |
 | `video-extension/` | A Chrome add-on that links YouTube and YouTube Music pages to the deck |
@@ -96,7 +109,7 @@ Safari on iOS 9 is the limit for `page.html`: plain ES5 JavaScript only, with no
 
 Anyone on your network who has the full address can control your PC. The address contains a random token kept in `deck-token.txt`.
 
-- Use the deck only on a network you trust.
+- Use the deck only on a network you trust. It uses plain HTTP, so notification text and everything else crosses the network unencrypted.
 - Don't share the address, and don't forward port 8765 to the internet.
 - To get a new address, run `Stop Deck.bat`, delete `deck-token.txt` and start the deck again.
 
@@ -109,7 +122,8 @@ Anyone on your network who has the full address can control your PC. The address
 | The iPad can't open the address | Check both are on the same network, and that Windows Firewall allows Python on private networks |
 | The Music card says YouTube Music isn't open | Check the add-on is on in `chrome://extensions`, then reload the YouTube Music tab |
 | The equalizer switches but the sound doesn't change | In Equalizer APO's Device Selector, tick the device you listen on, then restart the PC |
-| Something else | Look in `deck.log` |
+| No notification numbers | Check the app's notifications are on in Windows Settings > System > Notifications |
+| Something else | Look in `deck.log`. It never holds the text of your notifications |
 
 ## Credits
 

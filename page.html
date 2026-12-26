@@ -104,7 +104,7 @@ button,.fade{transition:opacity .18s}
 
 /* news rail: the bottom edge of the scene, one headline follows another */
 #rail{left:0;bottom:0;width:100%;height:30px;background:rgba(10,14,18,.42)}
-#news{left:12px;right:50px;top:0;height:30px;overflow:hidden;display:none}
+#news{left:12px;right:96px;top:0;height:30px;overflow:hidden;display:none}
 #news div{position:absolute;left:0;top:0;height:30px;padding:0 4px;line-height:30px;font-size:15px;white-space:nowrap}
 #news b{margin-right:9px;font-weight:600;color:#f0cf9c}
 #news small{margin-left:9px;font-size:13px;opacity:.7}
@@ -112,12 +112,12 @@ button,.fade{transition:opacity .18s}
 /* apps and shortcuts */
 /* choosing a pet */
 #paw{left:534px;top:114px;width:42px;height:30px;padding:5px 11px;opacity:.85;z-index:4}#paw svg{width:20px;height:20px}
-.tall #paw{left:702px;top:110px}.full #paw,.full #box{display:none!important}
-#box{left:24px;top:156px;width:552px;height:400px;z-index:6;border-radius:24px;border:1px solid rgba(255,255,255,.14);background:#1f2128;box-shadow:0 14px 34px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translate3d(0,-8px,0);transition:opacity .2s,transform .2s,visibility 0s .2s}
-#box.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
-.tall #box{top:150px;width:720px;height:360px}
-#box h2{position:absolute;left:22px;top:18px;font-size:19px;line-height:26px;font-weight:600}
-#boxX{right:10px;top:8px;width:46px;height:46px;padding:14px}#boxX svg{width:18px;height:18px}
+.tall #paw{left:702px;top:110px}.full #paw,.full #box,.full #bell,.full #inbox,.full #alert{display:none!important}
+#box,#inbox{left:24px;top:156px;width:552px;height:400px;z-index:6;border-radius:24px;border:1px solid rgba(255,255,255,.14);background:#1f2128;box-shadow:0 14px 34px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translate3d(0,-8px,0);transition:opacity .2s,transform .2s,visibility 0s .2s}
+#box.open,#inbox.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
+.tall #box,.tall #inbox{top:150px;width:720px;height:360px}
+#box h2,#inbox h2{position:absolute;left:22px;top:18px;font-size:19px;line-height:26px;font-weight:600}
+#boxX,#inX{right:10px;top:8px;width:46px;height:46px;padding:14px}#boxX svg,#inX svg{width:18px;height:18px}
 .way{position:absolute;top:60px;height:92px;padding:14px 14px 0;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);text-align:left;font-size:16px;line-height:21px;font-weight:600}
 .way small{display:block;margin-top:3px;font-size:13px;line-height:17px;font-weight:500;opacity:.72}
 .one{position:absolute;height:104px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);font-size:14px}
@@ -126,6 +126,28 @@ button,.fade{transition:opacity .18s}
 .way.sel,.one.sel{border-color:#e9c08a;box-shadow:inset 0 0 0 1px #e9c08a;background:rgba(233,192,138,.1)}
 #box p{position:absolute;left:22px;font-size:14px;line-height:20px;opacity:.72}
 #age{left:22px;right:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}#age i{display:block;height:6px;width:100%;background:#e9c08a;transform-origin:0 50%;transition:transform .3s}
+
+/* notifications: numbers on icons, a bell, and a list */
+.bd{position:absolute;left:50%;top:0;margin-left:20px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#cf3f35;color:#fff;font-size:14px;line-height:24px;font-weight:600;text-align:center;box-shadow:0 0 0 3px #1f2027;animation:pop .3s cubic-bezier(.2,.8,.3,1) both}
+.sc .bd{margin-left:15px}
+#bell{left:488px;top:114px;width:46px;height:30px;padding:3px 0 0 6px;z-index:4;opacity:.9;display:none}#bell svg{width:20px;height:20px}
+#bell .bd{left:20px;top:3px;margin:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:12px;line-height:18px;box-shadow:none}
+.tall #bell{left:656px;top:110px}
+#alert{left:24px;top:114px;width:460px;height:30px;z-index:3;overflow:hidden;border-radius:0 0 0 24px;visibility:hidden;transition:visibility 0s .3s}
+#alert.open{visibility:visible;transition:none}
+#alert div{position:absolute;left:0;top:0;width:100%;height:30px;padding:0 12px 0 16px;background:#20262a;font-size:15px;line-height:30px;transform:translate3d(0,30px,0);transition:transform .28s cubic-bezier(.3,.8,.3,1)}
+#alert.open div{transform:none}#alert b{margin-right:9px;font-weight:600;color:#f0cf9c}
+.tall #alert{top:110px;width:628px}
+.tall #inbox{height:636px}
+#inbox{height:422px}
+#inClear{right:62px;top:12px;height:38px;padding:0 16px;border-radius:19px;background:rgba(255,255,255,.09);font-size:14px}
+#inList{left:12px;right:12px;top:60px;bottom:12px;overflow-y:scroll;-webkit-overflow-scrolling:touch}
+.nt{position:relative;display:block;width:100%;height:76px;margin-bottom:6px;padding:10px 12px 0 70px;border-radius:16px;text-align:left;font-size:15px;line-height:20px}
+.nt .ic{position:absolute;left:12px;top:12px;width:44px;height:44px;margin:0;border-radius:11px}.nt .ic.none{line-height:44px;font-size:19px}
+.nt small{display:block;padding-right:16px;font-size:13px;line-height:17px;opacity:.72}.nt b{font-weight:600}.nt span{opacity:.82}
+.nt.new{background:rgba(255,255,255,.055)}.nt.new:after{content:'';position:absolute;right:14px;top:15px;width:8px;height:8px;border-radius:4px;background:#e9c08a}
+#inNone{left:0;right:0;top:112px;text-align:center;font-size:16px;line-height:24px}#inNone .pal{margin:0 auto 12px}
+.tall #inNone{top:200px}
 
 /* the cards behind each group */
 .pane,#dock{border:1px solid rgba(255,255,255,.085)}
@@ -315,7 +337,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
  <button id="muteBtn" aria-label="Mute"></button><div id="main" class="slider"></div>
  <button class="pill" id="vidBtn"></button><button class="pill" id="fullBtn">Exit full screen</button>
 </div>
-<button id="paw" class="p" aria-label="Choose your pet"></button><div id="box" class="p"></div>
+<button id="paw" class="p" aria-label="Choose your pet"></button><div id="box" class="p"></div><button id="bell" class="p" aria-label="Notifications"></button><button id="alert" class="p"><div class="cut"></div></button><div id="inbox" class="p"><h2>Notifications</h2><button id="inClear" class="p">Clear all</button><button id="inX" class="p" aria-label="Close"><svg viewBox="0 0 18 18"><path d="M2 2l14 14M16 2L2 16"/></svg></button><div id="inList" class="p"></div><div id="inNone" class="p"><i class="pal"><b>z</b><b>z</b></i>All quiet</div></div>
 <div id="toast" class="p"></div>
 </div>
 <div id="off"><i class="pal"><b>z</b><b>z</b></i>PC is off</div>
@@ -381,7 +403,7 @@ try{wantVideo=localStorage.getItem('video')!=='off';}catch(e){}
 
 function classes(){stage.className=(ready?'ready ':'')+(tall?'tall ':'')+(full?'full ':'');}
 function fit(){if(document.activeElement===$('q'))return;var iw=window.innerWidth,ih=window.innerHeight,was=tall,W,H;tall=ih>iw;W=tall?768:1024;H=tall?1004:748;
- scale=Math.min(iw/W,ih/H);classes();if(tall!==was&&conf){build();if(st)drawWindows();boxDraw();mixKey='';if(st){drawMixer();drawEq();}}
+ scale=Math.min(iw/W,ih/H);classes();if(tall!==was&&conf){build();if(st)drawWindows();boxDraw();shortBadges();mixKey='';if(st){drawMixer();drawEq();}}
  var t='translate('+Math.max(0,(iw-W*scale)/2)+'px,'+Math.max(0,(ih-H*scale)/2)+'px) scale('+scale+')';
  if(scale===1&&iw===W&&ih===H)t='none';
  stage.style.webkitTransform=t;stage.style.transform=t;}
@@ -437,7 +459,7 @@ function build(){
  var s=$('short'),all=[],i,b,e,w,t,cols,p;s.innerHTML='';
  for(p in conf.pages)conf.pages[p].forEach(function(x,n){all.push([p,n,x]);});
  cols=Math.max(4,Math.ceil(all.length/2));w=(tall?720:540)/cols;
- for(i=0;i<all.length;i++){b=all[i][2];e=el('button','sc');
+ for(i=0;i<all.length;i++){b=all[i][2];e=el('button','sc');e._app=b.app?b.app.toLowerCase():'';
   if(b.app)e.appendChild(icon('app',b.app,b.label));
   else e.innerHTML=(G[b.icon]||S[b.icon])?'<span class="c-'+b.icon+'">'+sym(b.icon)+'</span>':'<span class="em">'+esc(b.icon||b.label.charAt(0))+'</span>';
   t=el('div','cut');t.textContent=b.label;e.appendChild(t);
@@ -456,7 +478,7 @@ function drawWindows(){var l=st.windows||[],a=$('apps'),w=tall?(l.length>6?720/6
   if(b.key!==x.k+x.n){b.key=x.k+x.n;t=icon(x.k,x.n,x.name);b.e.replaceChild(t,b.ic);b.ic=t;}
   if(b.n!==x.name){b.n=x.name;b.t.textContent=x.name;}
   if(b.w!==w){b.w=w;b.e.style.width=w+'px';}
-  move3d(b.e,i*w,0);flag(b.e,'cur',x.on);}
+  move3d(b.e,i*w,0);flag(b.e,'cur',x.on);badge(b.e,x.b||0);}
  for(i in wins)if(!live[i]){gone(wins[i].e);delete wins[i];}
  $('noWin').style.opacity=l.length?0:.75;winsDrawn=true;
 }
@@ -476,9 +498,33 @@ function drawEq(){var p=st.peace,i,k,e,t,w,cols=tall?4:2,g=tall?8:10,W=tall?696:
  markEq();}
 function markEq(){var n,on=st.peace.on;if(eqPick&&(on===eqPick||Date.now()>eqUntil))eqPick='';for(n in eqAt)flag(eqAt[n],'sel',n===(eqPick||on));}
 function eqTap(e,n){press(e,function(){eqPick=n;eqUntil=Date.now()+12000;markEq();call('POST','peace?n='+encodeURIComponent(n),function(err){if(err){eqPick='';markEq();toast(err);}call('POST','awake?s='+encodeURIComponent('equalizer '+n+' '+(err||'ok')));});});}
+/* NOTIFICATIONS. The PC says how many are unread; the list is fetched when it changes.
+   A new one slides over the news line for a few seconds. Nothing shows over full screen video. */
+var inOpen=false,noteVer='',notes=[],noteSeen=null,alertTimer=0,alertId='';
+function badge(e,n){var b=e._b;n=n>99?'99+':n>0?String(n):'';if((e._n||'')===n)return;e._n=n;
+ if(b){e.removeChild(b);e._b=null;}if(n){b=e._b=el('b','bd');b.textContent=n;e.appendChild(b);}}
+function shortBadges(){var a=$('short').children,i;for(i=0;i<a.length;i++)if(a[i]._app)badge(a[i],(st&&st.badges||{})[a[i]._app]||0);}
+function notesState(){var s=st.notes;shortBadges();$('bell').style.display=s?'block':'none';if(!s){if(inOpen)inShow(false);return;}
+ badge($('bell'),s.n);if(s.v===noteVer)return;var v=s.v;noteVer=v;
+ call('GET','notes',function(err,d){if(err){noteVer='';return;}var i,x,fresh=[],seen={};notes=d.items;
+  for(i=0;i<notes.length;i++){x=notes[i];seen[x.id]=1;if(noteSeen&&!noteSeen[x.id]&&x['new'])fresh.push(x);}
+  noteSeen=seen;if(fresh.length&&!inOpen)noteAlert(fresh[0],fresh.length);else if(!fresh.length&&!seen[alertId])alertHide();inDraw();});}
+function noteAlert(x,n){if(full||failed)return;var d=$('alert').firstChild,b=el('b');d.innerHTML='';b.textContent=x.app;d.appendChild(b);
+ d.appendChild(document.createTextNode(x.title+(x.text?': '+x.text:'')+(n>1?'  +'+(n-1)+' more':'')));alertId=x.id;flag($('alert'),'open',1);clearTimeout(alertTimer);alertTimer=setTimeout(alertHide,7000);
+ if(petMode!=='act'&&petMode!=='sleep'&&!petNextWho&&!petQueue.length){bodyMove('leap',500);petSay('Ding!',1300);}}
+function alertHide(){clearTimeout(alertTimer);alertId='';flag($('alert'),'open',0);}
+function inShow(on){inOpen=on;if(on){boxShow(false);alertHide();inDraw();$('inList').scrollTop=0;}flag($('inbox'),'open',on);}
+function inDraw(){if(!inOpen)return;var a=$('inList'),i,x,e,t,top=a.scrollTop;a.innerHTML='';$('inNone').style.display=notes.length?'none':'block';$('inClear').style.display=notes.length?'block':'none';
+ for(i=0;i<notes.length;i++){x=notes[i];e=el('button','nt'+(x['new']?' new':''));e.appendChild(icon(x.k,x.n,x.app));t=el('small','cut');t.textContent=x.app+' \u00b7 '+ago(x.at);e.appendChild(t);
+  t=el('div','cut');t.appendChild(el('b'));t.firstChild.textContent=x.title;e.appendChild(t);t=el('div','cut');t.appendChild(el('span'));t.firstChild.textContent=x.text;e.appendChild(t);noteTap(e,x.id);a.appendChild(e);}
+ a.scrollTop=top;}
+function noteOpen(id){inShow(false);alertHide();post('notes?open='+encodeURIComponent(id));}
+function noteTap(e,id){press(e,function(){noteOpen(id);});}
+document.addEventListener('touchstart',function(v){var n=v.target;if(!inOpen)return;while(n){if(n===$('inbox')||n===$('bell')||n===$('paw')||n===$('top'))return;n=n.parentNode;}v.preventDefault();v.stopPropagation();inShow(false);},true);
+
 /* the pet picker */
 var boxOpen=false,boxKey='',boxAt={};
-function boxShow(on){boxOpen=on;if(on)boxDraw();flag($('box'),'open',on);}
+function boxShow(on){boxOpen=on;if(on){if(inOpen)inShow(false);boxDraw();}flag($('box'),'open',on);}
 function boxDraw(){if(!boxOpen)return;var b=$('box'),W=tall?720:552,i,e,w,k,x,y,left;
  if(boxKey!==tall+''){boxKey=tall+'';boxAt={};b.innerHTML='<h2>Your pet</h2><button id="boxX" class="p" aria-label="Close"><svg viewBox="0 0 18 18"><path d="M2 2l14 14M16 2L2 16"/></svg></button><p id="ageT"></p><div id="age" class="p"><i></i></div><p id="oneT">Or keep one</p>';
   tap($('boxX'),function(){boxShow(false);});y=tall?212:236;$('ageT').style.top='164px';$('age').style.top=tall?'190px':'192px';$('oneT').style.top=(y-(tall?0:10))+'px';
@@ -750,8 +796,8 @@ function listen(){call('GET','state'+(st&&st.tag?'?since='+st.tag:''),function(e
  if(d.now&&st&&st.now&&Date.now()<playHold)d.now.playing=st.now.playing;
  if(d.now&&st&&st.now&&Date.now()<seekHold&&d.now.title===st.now.title)d.now.pos=st.now.pos+(st.now.playing?(Date.now()-nowAt)/1000:0);
  st=d;
- if(!conf||conf.version!==d.version)call('GET','config',function(e,c){if(e)toast(e);else{conf=c;build();ready=true;classes();}});
- try{drawWindows();drawNow();drawVol();drawMixer();drawEq();musicState();wxState();newsState();}catch(e){}
+ if(!conf||conf.version!==d.version)call('GET','config',function(e,c){if(e)toast(e);else{conf=c;build();shortBadges();ready=true;classes();}});
+ try{drawWindows();drawNow();drawVol();drawMixer();drawEq();notesState();musicState();wxState();newsState();}catch(e){}
  setTimeout(listen,d.tag?0:1000);});}
 /* KEEPING THE iPAD AWAKE while the PC is on. A silent clip plays in a corner: iOS doesn't
    lock during video. Safari only starts it after a tap, so until then the older trick helps:
@@ -778,7 +824,7 @@ document.addEventListener('touchend',clipPlay,true);setInterval(awake,15000);set
 $('prev').innerHTML=svg('prev');$('next').innerHTML=svg('next');draw($('play'),'paused');draw($('muteBtn'),'speaker');$('hint').innerHTML='<i class="pal"><b>z</b><b>z</b></i>';
 tap($('prev'),function(){post('media?k=previous');});tap($('next'),function(){post('media?k=next');});tap($('play'),function(){post('media?k=playpause');
  if(st&&st.now){if(st.now.playing)st.now.pos+=(Date.now()-nowAt)/1000;st.now.playing=!st.now.playing;playHold=Date.now()+600;nowAt=Date.now();draw($('play'),st.now.playing?'playing':'paused');}});
-$('back').innerHTML=svg('back');$('paw').innerHTML='<svg viewBox="0 0 24 24"><g class="f" stroke="none"><ellipse cx="5" cy="11" rx="2.300" ry="3"/><ellipse cx="9.500" cy="6" rx="2.400" ry="3.200"/><ellipse cx="14.500" cy="6" rx="2.400" ry="3.200"/><ellipse cx="19" cy="11" rx="2.300" ry="3"/><path d="M12 11.500c3 0 6 3.500 6 6.200 0 2-1.500 3-3.200 3-1.200 0-1.800-.5-2.800-.5s-1.600.5-2.800.5c-1.700 0-3.200-1-3.200-3 0-2.700 3-6.200 6-6.200z"/></g></svg>';tap($('paw'),function(){boxShow(!boxOpen);});
+$('back').innerHTML=svg('back');$('paw').innerHTML='<svg viewBox="0 0 24 24"><g class="f" stroke="none"><ellipse cx="5" cy="11" rx="2.300" ry="3"/><ellipse cx="9.500" cy="6" rx="2.400" ry="3.200"/><ellipse cx="14.500" cy="6" rx="2.400" ry="3.200"/><ellipse cx="19" cy="11" rx="2.300" ry="3"/><path d="M12 11.500c3 0 6 3.500 6 6.200 0 2-1.500 3-3.200 3-1.200 0-1.800-.5-2.800-.5s-1.600.5-2.800.5c-1.700 0-3.200-1-3.200-3 0-2.700 3-6.200 6-6.200z"/></g></svg>';$('bell').innerHTML='<svg viewBox="0 0 24 24"><path class="f" stroke="none" d="M12 2.500c-4 0-6.500 3-6.500 7v4L3.500 17v1.500h17V17l-2-3.500v-4c0-4-2.500-7-6.500-7zM9.500 20a2.500 2.500 0 0 0 5 0z"/></svg>';tap($('bell'),function(){inShow(!inOpen);});tap($('alert'),function(){if(alertId)noteOpen(alertId);});tap($('inX'),function(){inShow(false);});tap($('inClear'),function(){notes=[];inDraw();post('notes');setTimeout(function(){inShow(false);},900);});tap($('paw'),function(){boxShow(!boxOpen);});
 tap($('sMix'),function(){setSide('mix');});tap($('sMusic'),function(){setSide('music');});tap($('sEq'),function(){setSide('eq');});tap($('eqOpen'),function(){post('peace');});
 tap($('back'),function(){if(where.length>1){where.pop();showPage();}});
 tap($('tHome'),function(){goTab('home');});tap($('tLists'),function(){goTab('lists');});
@@ -792,7 +838,7 @@ tap($('hero'),function(){if(full||(st&&(st.now||st.video)))flip();else if(side!=
 tap($('vidBtn'),function(){wantVideo=!wantVideo;try{localStorage.setItem('video',wantVideo?'on':'off');}catch(e){}drawNow();});
 tap($('muteBtn'),function(){if(st&&st.mix&&st.mix.master){var m=st.mix.master;m.m=!m.m;drawVol();post('mute?id=master&on='+(m.m?1:0));}});
 mainSlider=slider($('main'),'master',function(){});
-document.addEventListener('touchmove',function(e){var n=e.target;while(n&&n!==stage){if((n.id==='list'&&n.scrollHeight>n.clientHeight)||(n.id==='eqs'&&n.scrollHeight>n.clientHeight)||(n.id==='apps'&&n.scrollWidth>n.clientWidth))return;n=n.parentNode;}e.preventDefault();},false);
+document.addEventListener('touchmove',function(e){var n=e.target;while(n&&n!==stage){if((n.id==='list'&&n.scrollHeight>n.clientHeight)||(n.id==='inList'&&n.scrollHeight>n.clientHeight)||(n.id==='eqs'&&n.scrollHeight>n.clientHeight)||(n.id==='apps'&&n.scrollWidth>n.clientWidth))return;n=n.parentNode;}e.preventDefault();},false);
 window.addEventListener('resize',fit,false);window.addEventListener('orientationchange',fit,false);
 try{setTint(localStorage.getItem('tint'));}catch(e){setTint('');}
 setSide(side);fit();tick();petTap();setInterval(petTick,60);setTimeout(function(){ready=true;classes();},2500);setInterval(tick,500);listen();
