@@ -1147,14 +1147,15 @@ class Taskbar(threading.Thread):
         self.start()
 
     @classmethod
-    def number(cls, *texts):
+    def number(cls, name, hint="", status=""):
         """How many are waiting: the number, 1 for "new notification" without one, or 0."""
         # In "Name - 2 running windows, 3 unread" only the end counts; the name may hold numbers too.
-        text = " ".join(re.sub(r"^.*?(running windows?|$)", "", t, flags=re.I) if n == 0 else t
-                        for n, t in enumerate(texts) if t)
-        found = cls.WAITING.search(text)
+        name = re.sub(r"^.*?(running windows?|$)", "", name, flags=re.I)
+        # The hint is the program's own note about its badge, such as "3 unread messages".
+        found = re.search(r"(?<![\d.])(\d{1,4})(?![\d.:%]|\s*%)", hint or "") or cls.WAITING.search("%s %s" % (name, status or ""))
         if found:
             return min(int(found[1]), 999)
+        text = " ".join((name, hint or "", status or ""))
         return 1 if re.search(r"\b(unread|new (?:message|notification|mention)s?|needs? attention|request\w* attention)\b", text, re.I) else 0
 
     def run(self):
@@ -1189,7 +1190,9 @@ class Taskbar(threading.Thread):
     def take(self, buttons):
         counts = {}
         for ident, name, hint, status in buttons:
-            ident = re.sub(r"^appid:\s*", "", str(ident), flags=re.I)
+            if not re.match(r"appid:", str(ident), re.I):
+                continue  # the clock, the Start button and so on
+            ident = re.sub(r"^appid:\s*", "", ident, flags=re.I)
             if "discord" in (ident + name).lower():
                 line = " | ".join(t for t in (name, hint, status) if t)
                 if self.said.get(ident) != line:  # to see how Discord words it on this PC

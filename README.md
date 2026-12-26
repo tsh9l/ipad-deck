@@ -23,23 +23,41 @@ It has landscape and portrait layouts, and changes on the PC show on the iPad ri
 | **Pets** | **Portrait** |
 | ![Pet picker](docs/pets.png) | ![Portrait layout](docs/portrait.png) |
 
-## What you need
+## Install
 
-- A Windows 10 or 11 PC with [Python 3.11 or newer](https://www.python.org/downloads/)
-- An iPad on the same network
-- Google Chrome, only for YouTube Music and video
-- [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) with [Peace](https://sourceforge.net/projects/peace-equalizer-apo-extension/), only for the equalizer
+You need a Windows 10 or 11 PC and an iPad on the same network.
 
-## Set up
-
-1. Download this repository and unzip it somewhere permanent, such as Documents.
-2. Run `Start Deck.bat`. The first start needs internet and takes a minute or two. If Windows asks, allow access on private networks.
-3. Open `deck.log` in the same folder. It holds the address for your iPad, like `http://192.168.x.x:8765/xxxxxxxxxx/`.
+1. Download `iPad-Deck-Setup` from the [latest release](https://github.com/tsh9l/ipad-deck/releases/latest) and run it. It installs for you only and doesn't need administrator rights.
+2. Windows may say **Windows protected your PC**, because the installer isn't signed with a paid certificate. To go on, choose **More info**, then **Run anyway**. The release lists a SHA-256 checksum if you want to check your download first.
+3. The deck starts and shows an address. If Windows asks about network access, allow private networks.
 4. Open that address in Safari on the iPad. To hide Safari's bars, tap Share, then Add to Home Screen.
-5. For YouTube Music and video, run `Add to Chrome.bat` and follow the steps it shows.
-6. Optional: run `Start with Windows.bat` to start the deck whenever you sign in. Run it again to turn that off.
 
-The deck runs hidden in the background. `Stop Deck.bat` ends it.
+The deck runs hidden in the background. The Start menu has an **iPad Deck** folder:
+
+| Shortcut | What it does |
+|---|---|
+| iPad Deck | Starts the deck, or restarts it |
+| Show iPad address | Shows the address again |
+| iPad Deck settings | Opens your settings file |
+| Add iPad Deck to Chrome | Adds YouTube Music and video, which need Google Chrome |
+| Stop iPad Deck | Stops the deck |
+
+To update, run a newer installer. It keeps your settings. If the release notes mention the Chrome add-on, click its reload arrow in `chrome://extensions` afterwards.
+
+The equalizer also needs [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) with [Peace](https://sourceforge.net/projects/peace-equalizer-apo-extension/).
+
+<details>
+<summary>Run it from the source instead</summary>
+
+1. Install [Python 3.11 or newer](https://www.python.org/downloads/).
+2. Download this repository and unzip it somewhere permanent, such as Documents.
+3. Run `Start Deck.bat`. The first start needs internet and takes a minute or two.
+4. Open `deck.log` in the same folder to find the address for your iPad.
+5. Optional: run `Add to Chrome.bat`, and `Start with Windows.bat`.
+
+Settings are in `deck.json` in that folder, and `Stop Deck.bat` ends the deck. Don't run this and the installed version together: use one at a time.
+
+</details>
 
 ### Keep the iPad awake
 
@@ -47,7 +65,9 @@ Set the iPad's Auto-Lock to 2 minutes, then tap the deck once after it loads. Th
 
 ## Make it yours
 
-Edit `deck.json`. The iPad picks up changes by itself.
+Open **iPad Deck settings** from the Start menu, change the file and save it. The iPad picks up changes by itself.
+
+The file is `deck.json`, in `%LOCALAPPDATA%\iPad Deck`.
 
 ### Shortcuts
 
@@ -83,7 +103,7 @@ Weather is off until you add a place at the top of `deck.json`:
 
 ### Notifications
 
-The deck shows the notifications Windows keeps for its notification centre. An app's number clears when you open that app. **Clear all** clears the list on the iPad only.
+The deck shows the notifications Windows keeps for its notification centre. An app's number clears when you open that app. It also counts the unread number that programs such as Discord put on their taskbar icon, and shows **New activity** when a program only flashes. **Clear all** clears the list on the iPad only.
 
 To show app names without the message text, or to leave some apps out, add this to `deck.json`:
 
@@ -99,7 +119,10 @@ To show app names without the message text, or to leave some apps out, add this 
 | `page.html` | Everything the iPad shows |
 | `deck.json` | Your settings |
 | `video-extension/` | A Chrome add-on that links YouTube and YouTube Music pages to the deck |
-| `art/` | The code that draws the pets and landscape, which needs `cairocffi` and `Pillow` |
+| `packaging/` | The installer, and the test it has to pass before a release |
+| `art/` | The code that draws the pets, landscape and icon, which needs `cairocffi` and `Pillow` |
+
+GitHub builds the installer, tests it on a clean Windows PC and publishes it whenever a tag such as `v1.0.0` is pushed.
 
 After changing `deck.py`, run `Start Deck.bat` again. After changing the add-on, click its reload arrow in `chrome://extensions`.
 
@@ -111,14 +134,17 @@ Anyone on your network who has the full address can control your PC. The address
 
 - Use the deck only on a network you trust. It uses plain HTTP, so notification text and everything else crosses the network unencrypted.
 - Don't share the address, and don't forward port 8765 to the internet.
-- To get a new address, run `Stop Deck.bat`, delete `deck-token.txt` and start the deck again.
+- To get a new address, stop the deck, delete `deck-token.txt` from `%LOCALAPPDATA%\iPad Deck` and start it again.
 
 `deck-token.txt` and `deck.log` are listed in `.gitignore`, so git leaves them out.
 
 ## Troubleshooting
 
+The log is `deck.log`, in `%LOCALAPPDATA%\iPad Deck`.
+
 | Problem | Try |
 |---|---|
+| "Another copy of the deck is still running" | Stop the other one first. If it came from the source, run its `Stop Deck.bat` |
 | The iPad can't open the address | Check both are on the same network, and that Windows Firewall allows Python on private networks |
 | The Music card says YouTube Music isn't open | Check the add-on is on in `chrome://extensions`, then reload the YouTube Music tab |
 | The equalizer switches but the sound doesn't change | In Equalizer APO's Device Selector, tick the device you listen on, then restart the PC |
