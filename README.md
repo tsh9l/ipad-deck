@@ -114,3 +114,7 @@ Anyone on your network who has the full address can control your PC. The address
 ## Credits
 
 Weather comes from [Open-Meteo](https://open-meteo.com/) and headlines from Google News. This project isn't connected with Apple, Google, YouTube, Equalizer APO or Peace.
+
+## License
+
+[MIT](LICENSE)
