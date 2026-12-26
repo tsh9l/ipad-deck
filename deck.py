@@ -1,7 +1,7 @@
 """iPad Deck: turns an old iPad (iOS 9 Safari) into a control panel for Windows.
-Start it with "Start Deck.bat". Edit apps and buttons in deck.json, looks in page.html.
+Start it with "Start Deck.bat", or install it. Edit apps and buttons in deck.json, looks in page.html.
 It runs hidden. Messages go to deck.log. "Stop Deck.bat" ends it."""
-import asyncio, base64, ctypes, hashlib, json, math, os, queue, re, secrets, socket, sqlite3, struct
+import asyncio, base64, ctypes, hashlib, json, math, os, queue, re, secrets, shutil, socket, sqlite3, struct
 import subprocess, sys, threading, time, urllib.request, zlib
 import email.utils
 import xml.etree.ElementTree as ET
@@ -10,10 +10,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 from urllib.parse import parse_qs, quote, urlsplit
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-CONFIG = os.path.join(HERE, "deck.json")
+# Installed, the program's own files sit apart from yours, so an update leaves your settings alone.
+INSTALLED = getattr(sys, "frozen", False)
+HERE = sys._MEIPASS if INSTALLED else os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(os.environ["LOCALAPPDATA"], "iPad Deck") if INSTALLED else HERE
+CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
-TOKEN_FILE = os.path.join(HERE, "deck-token.txt")
+TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
 KEY_LOCK = Lock()
 
@@ -341,7 +344,7 @@ def file_description(path):
 class Windows(threading.Thread):
     """The programs open on the PC: the same windows Alt+Tab shows."""
     HIDE = {"textinputhost", "searchhost", "searchapp", "startmenuexperiencehost", "shellexperiencehost",
-            "lockapp", "nvidia overlay", "nvidia share", "widgets", "pythonw"}
+            "lockapp", "nvidia overlay", "nvidia share", "widgets", "pythonw", "ipad deck"}
     HIDE_CLASS = {"Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow"}
     BROWSERS = {"chrome": " - Google Chrome", "msedge": " - Microsoft\u200b Edge", "brave": " - Brave"}
     LABEL = dict(NAMES, explorer="Files")
@@ -1076,10 +1079,136 @@ def get_picture(url):
 
 
 # ------------------------------------------------------------- notifications
+class Flashes(threading.Thread):
+    """Hears when a program flashes its taskbar button, as chat programs do for a new message."""
+
+    def __init__(self, tell):
+        super().__init__(daemon=True)
+        self.tell = tell
+        self.start()
+
+    def run(self):
+        try:
+            self.listen()
+        except Exception as e:
+            print("Taskbar flashes are off:", type(e).__name__, e)
+
+    def listen(self):
+        from ctypes import wintypes as w
+        u, k = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+        result = ctypes.c_ssize_t
+        proc = ctypes.WINFUNCTYPE(result, w.HWND, w.UINT, w.WPARAM, w.LPARAM)
+
+        class WindowClass(ctypes.Structure):
+            _fields_ = [("style", w.UINT), ("proc", proc), ("extra", ctypes.c_int), ("more", ctypes.c_int),
+                        ("instance", w.HINSTANCE), ("icon", w.HANDLE), ("cursor", w.HANDLE), ("brush", w.HANDLE),
+                        ("menu", w.LPCWSTR), ("name", w.LPCWSTR)]
+        u.DefWindowProcW.restype, u.DefWindowProcW.argtypes = result, [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+        u.CreateWindowExW.restype = w.HWND
+        u.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD] + [ctypes.c_int] * 4 + [
+            w.HWND, w.HANDLE, w.HINSTANCE, w.LPVOID]
+        u.RegisterShellHookWindow.argtypes = [w.HWND]
+        u.GetMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT]
+        u.DispatchMessageW.argtypes = [ctypes.POINTER(w.MSG)]
+        k.GetModuleHandleW.restype, k.GetModuleHandleW.argtypes = w.HMODULE, [w.LPCWSTR]
+        hook = u.RegisterWindowMessageW("SHELLHOOK")
+
+        def hear(hwnd, message, what, which):
+            if message == hook and what == 0x8006:
+                try:
+                    self.tell(str(which & 0xFFFFFFFFFFFFFFFF))
+                except Exception as e:
+                    print("Taskbar flash:", type(e).__name__)
+                return 0
+            return u.DefWindowProcW(hwnd, message, what, which)
+        self.keep = proc(hear)  # Windows calls this for as long as the deck runs
+        home = k.GetModuleHandleW(None)
+        kind = WindowClass(proc=self.keep, instance=home, name="iPadDeckNotices")
+        if not u.RegisterClassW(ctypes.byref(kind)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        window = u.CreateWindowExW(0, "iPadDeckNotices", "iPad Deck notices", 0, 0, 0, 0, 0, None, None, home, None)
+        if not window:
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not u.RegisterShellHookWindow(window):
+            print("Windows won't report taskbar flashes")
+        message = w.MSG()
+        while u.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            u.DispatchMessageW(ctypes.byref(message))
+
+
+class Taskbar(threading.Thread):
+    """Reads what the taskbar says about each button. Programs such as Discord put their unread
+    number there, and Windows offers it as text for screen readers."""
+    WAITING = re.compile(r"(\d+)\+?\s*(?:new|unread|mention|message|notification|badge)", re.I)
+
+    def __init__(self, tell):
+        super().__init__(daemon=True)
+        self.tell, self.counts, self.said = tell, {}, {}
+        self.start()
+
+    @classmethod
+    def number(cls, *texts):
+        """How many are waiting: the number, 1 for "new notification" without one, or 0."""
+        # In "Name - 2 running windows, 3 unread" only the end counts; the name may hold numbers too.
+        text = " ".join(re.sub(r"^.*?(running windows?|$)", "", t, flags=re.I) if n == 0 else t
+                        for n, t in enumerate(texts) if t)
+        found = cls.WAITING.search(text)
+        if found:
+            return min(int(found[1]), 999)
+        return 1 if re.search(r"\b(unread|new (?:message|notification|mention)s?|needs? attention|request\w* attention)\b", text, re.I) else 0
+
+    def run(self):
+        try:
+            import comtypes.client
+            comtypes.CoInitialize()
+            from comtypes.typeinfo import LoadTypeLibEx
+            ui = comtypes.client.GetModule(LoadTypeLibEx(os.path.expandvars(r"%SystemRoot%\System32\UIAutomationCore.dll")))
+            reader = comtypes.client.CreateObject("{ff48dba4-60ef-4201-aa87-54103eef594e}", interface=ui.IUIAutomation)
+            find = ctypes.WinDLL("user32").FindWindowW
+            find.restype = ctypes.c_void_p
+            button = reader.CreatePropertyCondition(30003, 50000)  # control type: button
+            wanted = reader.CreateCacheRequest()
+            for what in (30005, 30011, 30013, 30026):  # name, id, help text, item status
+                wanted.AddProperty(what)
+        except Exception as e:
+            return print("The taskbar can't be read:", type(e).__name__, str(e)[:150])
+        failed = 0
+        while failed < 20:
+            try:
+                bar = reader.ElementFromHandle(find("Shell_TrayWnd", None))
+                all_ = bar.FindAllBuildCache(4, button, wanted)
+                self.take([[all_.GetElement(i).GetCachedPropertyValue(p) or "" for p in (30011, 30005, 30013, 30026)]
+                           for i in range(all_.Length)])
+                failed = 0
+            except Exception as e:  # Explorer restarts now and then
+                failed += 1
+                if failed == 20:
+                    print("The taskbar stopped answering:", type(e).__name__, str(e)[:150])
+            time.sleep(1.5)
+
+    def take(self, buttons):
+        counts = {}
+        for ident, name, hint, status in buttons:
+            ident = re.sub(r"^appid:\s*", "", str(ident), flags=re.I)
+            if "discord" in (ident + name).lower():
+                line = " | ".join(t for t in (name, hint, status) if t)
+                if self.said.get(ident) != line:  # to see how Discord words it on this PC
+                    self.said[ident] = line
+                    print("Taskbar, Discord:", line[:120])
+            waiting = self.number(name, hint, status)
+            if waiting:
+                counts[ident] = (re.split(r" - | \u2013 ", name)[0], waiting)
+        for ident, (name, waiting) in counts.items():
+            if waiting > self.counts.get(ident, ("", 0))[1]:
+                self.tell(ident, name)
+        self.counts = counts
+
+
 class Notices(threading.Thread):
     """Reads the notifications Windows keeps for its notification centre. It only looks: clearing
-    on the iPad doesn't touch the ones on the PC. Nothing in them is written to the log."""
+    on the iPad doesn't touch the ones on the PC. The log gets program names, never the text."""
     FILE = r"%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db"
+    MEMORY = os.path.join(DATA, "deck-seen.json")  # when each program was last looked at
     VAGUE = {"files", "file", "explorer", "settings", "windows", "microsoft", "program", "desktop", "store"}
 
     def __init__(self, path=None):
@@ -1087,9 +1216,52 @@ class Notices(threading.Thread):
         self.path = path or os.path.expandvars(self.FILE)
         self.state, self.items, self.badges = None, [], {}
         self.db, self.said, self.names = None, None, {}
-        self.since, self.seen, self.cleared = time.time(), {}, 0  # older ones are listed but don't count
-        self.lock = Lock()
+        self.seen, self.cleared, self.saved_at, self.kept, self.known = {}, 0, 0, {}, None
+        self.flashes, self.lock, self.taskbar = {}, Lock(), None
+        try:
+            with open(self.MEMORY, encoding="utf-8") as f:
+                memory = json.load(f)
+            self.seen, self.cleared = dict(memory["seen"]), float(memory["cleared"])
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
         self.start()
+        if os.name == "nt":
+            Flashes(self.flash)
+            self.taskbar = Taskbar(self.raised)
+
+    def save(self, now=False):
+        if now or time.time() - self.saved_at > 60:
+            self.saved_at = time.time()
+            with open(self.MEMORY, "w", encoding="utf-8") as f:
+                json.dump({"seen": self.seen, "cleared": self.cleared}, f)
+
+    def flash(self, hwnd):
+        window = next((w for w in WINDOWS.items if w["id"] == hwnd), None)
+        if window and not window["on"] and window["n"] not in self.flashes:
+            self.flashes[window["n"]] = time.time()
+            print("Flashed:", window["n"])
+
+    def raised(self, ident, name):
+        """The number on a taskbar button went up."""
+        window = self.window(ident, name)
+        if window and not window["on"]:
+            self.flashes.setdefault(window["n"], time.time())
+
+    def rows(self):
+        """What Windows holds now, plus any that vanished by themselves: Discord removes its own
+        after a few seconds. One that goes later than that was dismissed on the PC."""
+        now, rows = time.time(), {(r[0], r[1]): r for r in self.read()}
+        for key, row in rows.items():
+            self.kept[key] = (row, now)
+        for key, (row, last) in list(self.kept.items()):
+            at = row[1] / 1e7 - 11644473600
+            if key not in rows and (last - at > 25 or now - at > 43200):
+                del self.kept[key]
+        fresh = [r for k, (r, _) in self.kept.items() if self.known is not None and k not in self.known]
+        for row in fresh:
+            print("Notification from", self.name_of(row[3]))
+        self.known = set(self.kept)
+        return sorted((r for r, _ in self.kept.values()), key=lambda r: -r[1])[:60]
 
     def run(self):
         while True:
@@ -1176,7 +1348,7 @@ class Notices(threading.Thread):
         setting = load_config().get("notifications") or {}
         hide = [self.plain(h) for h in setting.get("hide", [])]
         items = []
-        for ident, arrival, payload, sender in self.read():
+        for ident, arrival, payload, sender in self.rows():
             at = arrival / 1e7 - 11644473600
             if at <= self.cleared:
                 continue
@@ -1193,9 +1365,21 @@ class Notices(threading.Thread):
                 title, text = "New notification", ""
             items.append({"id": "%s-%d" % (ident, arrival), "app": name, "title": title[:120], "text": text[:300],
                           "at": int(at), "k": kind, "n": icon, "sender": sender,
-                          "new": at > max(self.since, self.seen.get(sender, 0))})
+                          "new": at > self.seen.get(sender, 0)})
+        # A flash stands in for programs that tell Windows nothing else.
+        for key, at in list(self.flashes.items()):
+            window = next((w for w in WINDOWS.items if w["n"] == key), None)
+            told = any(i["new"] and i["at"] > at - 15 and window and
+                       self.matches(i["sender"], i["app"], window["n"], window["name"]) for i in items)
+            if not window or window["on"] or told or at <= self.cleared or at <= self.seen.get("flash:" + key, 0):
+                del self.flashes[key]
+            elif time.time() - at > 1.5 and self.plain(window["name"]) not in hide:
+                items.append({"id": "f-%d-%s" % (at * 1000, key), "app": window["name"], "title": "New activity",
+                              "text": "", "at": int(at), "k": window["k"], "n": key, "sender": "flash:" + key, "new": True})
+        items.sort(key=lambda i: -i["at"])
         with self.lock:
             self.items = items[:40]
+        self.save()
         self.badges = {b["app"].lower(): self.badge(b["app"]) for page in load_config()["pages"].values()
                        for b in page if "app" in b}
         shown = [(i["id"], i["new"], i["k"], i["n"], i["app"]) for i in self.items]
@@ -1205,6 +1389,8 @@ class Notices(threading.Thread):
     def badge(self, *labels):
         """The number on an icon: unread notifications, or the program's own count if that is higher."""
         own = [w["count"] for w in WINDOWS.items if set(map(self.plain, labels)) & {self.plain(w["name"]), self.plain(w["n"])}]
+        if self.taskbar:
+            own += [n for ident, (name, n) in list(self.taskbar.counts.items()) if self.matches(ident, name, *labels)]
         return max([sum(i["new"] for i in self.items if self.matches(i["sender"], i["app"], *labels))] + own)
 
     def list(self):
@@ -1215,12 +1401,14 @@ class Notices(threading.Thread):
         self.cleared = time.time()
         with self.lock:
             self.items = []
+        self.save(now=True)
 
     def open(self, ident):
         item = next((i for i in self.items if i["id"] == ident), None)
         if not item:
             raise ValueError("That notification is gone")
         self.seen[item["sender"]] = time.time()
+        self.save(now=True)
         for i in self.items:
             i["new"] = i["new"] and i["sender"] != item["sender"]
         window = self.window(item["sender"], item["app"])
@@ -1443,13 +1631,37 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = False  # on Windows, reuse would let two decks run at once
 
 
+def tell(message):
+    ctypes.windll.user32.MessageBoxW(None, message, "iPad Deck", 0x10040)
+
+
+def address():
+    return "http://%s:%d/%s/" % (lan_ip(), PORT, TOKEN)
+
+
+def show_address():
+    tell("On the iPad, open Safari at:\n\n%s\n\nThe iPad and this PC need to be on the same network. "
+         "Keep the address private: it lets anyone on your network control this PC." % address())
+
+
 def main():
     global TOKEN, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE, NOTICES
-    if not stop_running():
-        fail("An older deck is still running.\n\nClose its black window, then start the deck again.")
-    if "--stop" in sys.argv:
+    os.makedirs(DATA, exist_ok=True)
+    if not os.path.exists(CONFIG):
+        shutil.copy(os.path.join(HERE, "deck.json"), CONFIG)
+    first, quiet = not os.path.exists(TOKEN_FILE), "--quiet" in sys.argv
+    if "--settings" in sys.argv:
+        subprocess.Popen(["notepad.exe", CONFIG])
         return
-    sys.stdout = sys.stderr = open(os.path.join(HERE, "deck.log"), "w", encoding="utf-8", buffering=1)
+    if "--address" in sys.argv:
+        TOKEN = get_token()
+        return show_address() if running() else tell("The deck isn't running. Start iPad Deck first.")
+    stopped = stop_running()
+    if "--stop" in sys.argv and (stopped or quiet):
+        return
+    if not stopped:
+        fail("Another copy of the deck is still running.\n\nStop that one first, then start this one again.")
+    sys.stdout = sys.stderr = open(os.path.join(DATA, "deck.log"), "w", encoding="utf-8", buffering=1)
     TOKEN = get_token()
     try:
         config = load_config()
@@ -1465,7 +1677,9 @@ def main():
         for b in buttons:
             if "app" in b:
                 find_shortcut(b["app"])
-    print("Deck running. On the iPad, open Safari at:\n\n   http://%s:%d/%s/\n" % (lan_ip(), PORT, TOKEN))
+    print("Deck running. On the iPad, open Safari at:\n\n   %s\n" % address())
+    if INSTALLED and first and not quiet:
+        threading.Thread(target=show_address, daemon=True).start()
     server.serve_forever()
 
 

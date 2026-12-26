@@ -3,3 +3,6 @@ deck-token.txt
 deck.log
 .venv/
 __pycache__/
+build/
+dist/
+deck-seen.json

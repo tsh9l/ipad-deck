@@ -1,0 +1,51 @@
+name: Installer
+
+# Builds and tests the installer. Pushing a tag such as v1.0.0 also publishes it as a release.
+on:
+  push:
+    tags: ["v*"]
+    branches: [installer]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Choose the version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_ENV"; else echo "VERSION=0.0.0" >> "$GITHUB_ENV"; fi
+      - name: Get the tools
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
+          choco install innosetup --yes --no-progress
+      - name: Build the program
+        run: python -m PyInstaller --noconfirm --distpath dist --workpath build packaging/deck.spec
+      - name: Build the installer
+        shell: bash
+        run: MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DVersion=$VERSION" packaging/setup.iss
+      - name: Install it, use it and remove it
+        run: python packaging/smoke.py
+      - name: Write the checksum
+        shell: bash
+        run: cd dist && sha256sum iPad-Deck-Setup-*.exe > SHA256.txt && cat SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPad-Deck-Setup
+          path: |
+            dist/iPad-Deck-Setup-*.exe
+            dist/SHA256.txt
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/iPad-Deck-Setup-*.exe dist/SHA256.txt --title "iPad Deck $VERSION" --notes-file packaging/notes.md
