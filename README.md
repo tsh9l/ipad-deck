@@ -120,7 +120,7 @@ A new device can't do anything until someone at the PC allows it. An allowed dev
 
 - Lyrics come from [LRCLIB](https://lrclib.net), a free library. While the big view shows a song, the PC sends it that song's title and artist. Turn this off under **Look**.
 - The beat comes from how loud the PC is, never from the sound itself, and stays on the PC.
-- While a game is open, the small switch on the top bar goes between the game layout and your normal deck.
+- While a game is open, the switch in the corner of the deck goes between the game layout and your normal deck.
 - In League of Legends, your score comes from the address the game offers on the PC for this. Nothing is sent to it.
 - Use the deck only on a network you trust. It uses plain HTTP, so notification text and everything else crosses the network unencrypted, and someone who can listen in could copy a device's access.
 - Don't forward port 8765 to the internet.

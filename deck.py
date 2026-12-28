@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 KEY_LOCK = Lock()
 
 

@@ -445,7 +445,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 #match{display:none;left:24px;top:156px;width:552px;height:422px}
 .game #match{display:block}.game #paneA,.game #paneS,.game #apps,.game #short{display:none}.full #match,.amb #match{display:none!important}
 .left #match{left:448px}.tall #match{left:24px;top:150px;width:720px;height:360px}
-#mName{left:26px;top:22px;width:360px;font-size:16px;line-height:22px;font-weight:600;opacity:.85}#mOff{right:18px;top:14px;height:38px;padding:0 16px;border-radius:19px;background:rgba(255,255,255,.09);font-size:14px;line-height:38px}
+#mName{left:26px;top:22px;width:360px;font-size:16px;line-height:22px;font-weight:600;opacity:.85}
 #mTime{left:0;top:58px;width:100%;text-align:center;font-size:92px;line-height:104px;font-family:"HelveticaNeue-UltraLight","HelveticaNeue-Light","Segoe UI Light","Segoe UI",sans-serif;font-weight:200}
 #mStats{left:0;top:172px;width:100%;height:74px;text-align:center}#mStats div{position:absolute;top:0;width:33.33%}#mStats b{display:block;font-size:28px;line-height:36px;font-weight:500}#mStats span{display:block;font-size:14px;line-height:20px;opacity:.7}
 #mBtns{left:6px;right:6px;bottom:14px;height:124px}.tall #mTime{top:36px}.tall #mStats{top:142px}.tall #mBtns{bottom:8px}#match.bare #mTime{top:96px}
@@ -468,7 +468,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .goGame #paneA,.goGame #paneS,.goGame #apps,.goGame #short,.endGame #match,.goBig .pane,.goBig #apps,.goBig #short,.goBig #card,.goBig #dock,.goBig #match{animation:stepBack .24s ease-in both}
 .goBig #top,.goBig #bell,.goBig #paw,.goBig #again,.goBig #glow,.endBig #amb{animation:fadeOut .24s ease-in both}.endBig #top{animation:sceneDown .24s ease-in both}
 .inGame #match{animation:growIn .5s cubic-bezier(.2,.9,.3,1) both}
-.inGame #mName,.inGame #mOff{animation:fadeIn .4s .22s ease-out both}.inGame #mTime{animation:growIn .55s .16s cubic-bezier(.2,.9,.3,1) both}
+.inGame #mName{animation:fadeIn .4s .22s ease-out both}.inGame #mTime{animation:growIn .55s .16s cubic-bezier(.2,.9,.3,1) both}
 .inGame #mStats div{animation:riseIn .45s .3s cubic-bezier(.2,.8,.3,1) both}.inGame #mStats div+div{animation-delay:.37s}.inGame #mStats div+div+div{animation-delay:.44s}
 .inGame #mBtns .sc{animation:riseIn .45s .42s cubic-bezier(.2,.8,.3,1) both}.inGame #mBtns .sc+.sc{animation-delay:.48s}.inGame #mBtns .sc+.sc+.sc{animation-delay:.54s}.inGame #mBtns .sc+.sc+.sc+.sc{animation-delay:.6s}
 .backGame #paneA,.backGame #apps,.backBig #paneA,.backBig #apps{animation:riseIn .42s .04s cubic-bezier(.2,.8,.3,1) both}.backGame #paneS,.backGame #short,.backBig #paneS,.backBig #short,.backBig #match{animation:riseIn .42s .11s cubic-bezier(.2,.8,.3,1) both}
@@ -478,15 +478,24 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .inBig #aClock{animation:growIn .7s .1s cubic-bezier(.2,.9,.3,1) both}.inBig #aDate{animation:riseIn .5s .26s ease-out both}.inBig #aWx,.inBig #aFocus{animation:riseIn .5s .34s ease-out both}
 .inBig #aArt{animation:growIn .6s .2s cubic-bezier(.2,.9,.3,1) both!important}.inBig #aSong,.inBig #aBy{animation:riseIn .5s .38s ease-out both}.inBig #aLyr{animation:fadeIn .7s .35s ease-out both}
 
-#duo{display:none;left:356px;top:115px;width:80px;height:28px;border-radius:14px;background:rgba(255,255,255,.16);z-index:4}.hasGame #duo{display:block}.full #duo,.amb #duo{display:none!important}.tall #duo{left:524px;top:111px}.left #duo{left:780px}
-#duo i{position:absolute;left:2px;top:2px;width:38px;height:24px;border-radius:12px;background:#e9c08a;transition:transform .32s cubic-bezier(.3,.8,.3,1)}#duo.deck i{transform:translate3d(38px,0,0)}
-#duo svg{position:absolute;top:5px;width:18px;height:18px;color:#fff;transition:color .3s}#duo svg{left:12px}#duo svg+svg{left:50px}#duo svg:nth-of-type(1),#duo.deck svg:nth-of-type(2){color:#2a2013}#duo.deck svg:nth-of-type(1){color:#fff}
-.hasGame #news{right:224px}.hasGame.amb #news{right:12px}.goBig #duo{animation:fadeOut .24s ease-in both}.backBig #duo{animation:fadeIn .3s .3s ease-out both}
+#duo{display:none;left:458px;top:170px;width:100px;height:40px;border-radius:20px;background:rgba(255,255,255,.12);z-index:4}.hasGame #duo{display:block}.full #duo,.amb #duo{display:none!important}.tall #duo{left:626px;top:164px}.left #duo{left:882px}
+#duo i{position:absolute;left:3px;top:3px;width:47px;height:34px;border-radius:17px;background:#e9c08a;transition:transform .32s cubic-bezier(.3,.8,.3,1)}#duo.deck i{transform:translate3d(47px,0,0)}
+#duo svg{position:absolute;top:9px;width:22px;height:22px;color:#fff;transition:color .3s}#duo svg{left:16px}#duo svg+svg{left:63px}#duo.game svg:nth-of-type(1),#duo.deck svg:nth-of-type(2){color:#2a2013}
+/* large shortcuts have no app row, so there the card is a slim bar above them */
+.big #paneG{left:24px;width:552px;height:56px}.big.left #paneG{left:448px}.tall.big #paneG{left:24px;width:720px;height:56px}.big #gTime{left:24px;top:12px;width:auto}.big #gTag{left:104px;top:20px;width:auto}.big #duo{top:164px}.tall.big #duo{top:158px}.big.game #duo{top:170px}.tall.big.game #duo{top:164px}
+.big.hasGame #paneS{top:222px;height:356px}.big.hasGame #short{top:228px;height:344px}.tall.big.hasGame #paneS{top:216px;height:294px}.tall.big.hasGame #short{top:222px;height:284px}
+.hasGame:not(.tall) #short.tight .sc span{width:70px;height:70px;padding:14px;margin:2px auto 7px;border-radius:21px}.hasGame:not(.tall) #short.tight .sc svg{width:40px;height:40px}.hasGame:not(.tall) #short.tight .sc .ic{width:72px;height:72px;margin:1px auto 6px;border-radius:19px}.hasGame:not(.tall) #short.tight .sc .em{padding:0;font-size:35px;line-height:68px}
+/* in the normal deck the switch has a small card of its own, at the end of the app row */
+#paneG{display:none;left:440px;top:156px;width:136px;height:130px}.hasGame #paneG{display:block}.game #paneG,.full #paneG,.amb #paneG{display:none!important}
+.hasGame #paneA{width:404px}.hasGame #apps{width:402px}.tall #paneG{left:608px;top:150px;height:126px}.tall.hasGame #paneA{width:572px}.tall.hasGame #apps{width:570px}.left #paneG{left:864px}
+#gTime{left:0;top:66px;width:134px;text-align:center;font-size:26px;line-height:32px;font-weight:300}#gTag{left:0;top:97px;width:134px;text-align:center;font-size:13px;line-height:18px;opacity:.7}
+.goGame #paneG{animation:stepBack .24s ease-in both}.backGame #paneG,.backBig #paneG{animation:riseIn .42s .08s cubic-bezier(.2,.8,.3,1) both}
+.goBig #duo{animation:fadeOut .24s ease-in both}.backBig #duo{animation:fadeIn .3s .3s ease-out both}
 </style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage">
 
 <div id="top" class="p"><div id="orb" class="p"></div><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><div id="land" class="p"></div><div id="trees" class="p"></div><div id="tone" class="p"></div><div id="air" class="p"></div><div id="rain" class="p"></div><div id="lit1" class="p lit"></div><div id="lit2" class="p lit"></div><div id="clock" class="p"></div><div id="date" class="p"><b></b><span></span></div><div id="wx" class="p"></div><div id="prop" class="p"></div><div id="fire" class="p"></div><div id="nest" class="p"></div><div id="sail" class="p"></div><div id="kids"></div><div id="pet" class="p"><s><i></i><b id="fly"></b></s></div><div id="hull" class="p"></div><div id="say" class="p"></div><div id="rail" class="p"><div id="news" class="p"></div></div></div>
 <div id="amb" class="p"><div id="aStars" class="p"></div><div id="aClock" class="p"></div><div id="aDate" class="p"></div><div id="aWx" class="p"></div><div id="aArt" class="p"></div><div id="aSong" class="p"></div><div id="aBy" class="p"></div><div id="aLyr" class="p"><div></div></div><div id="aBar" class="p"><i></i></div><div id="aTip" class="p">Tap here to go back</div><div id="aFocus" class="p"></div></div><div id="glow" class="p"><i></i></div><div id="paneA" class="p pane"></div><div id="paneS" class="p pane"></div><div id="paneC" class="p pane"></div><div id="apps" class="p"><p id="noWin" class="fade">Programs you open on the PC show here.</p></div><div id="short" class="p"></div>
-<div id="match" class="p pane"><div id="mName" class="p cut"></div><button id="mOff" class="p">Normal deck</button><div id="mTime" class="p"></div><div id="mStats" class="p"></div><div id="mBtns" class="p"></div></div>
+<div id="paneG" class="p pane"><div id="gTime" class="p"></div><div id="gTag" class="p">In game</div></div><button id="duo" class="p" aria-label="Switch between game and deck"></button><div id="match" class="p pane"><div id="mName" class="p cut"></div><div id="mTime" class="p"></div><div id="mStats" class="p"></div><div id="mBtns" class="p"></div></div>
 <div id="card" class="p"><div id="swap" class="p"><i></i><button id="sMix">Mixer</button><button id="sMusic">Music</button><button id="sEq">Equalizer</button><button id="sPc">PC</button></div>
 <div id="pc" class="p"></div>
 <div id="tune" class="p"><div id="eqs"></div><button id="eqOpen" class="p">Open Peace</button></div>
@@ -505,7 +514,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
  <button id="muteBtn" aria-label="Mute"></button><div id="main" class="slider"></div>
  <button class="pill" id="vidBtn"></button><button class="pill" id="fullBtn">Exit full screen</button>
 </div>
-<button id="paw" class="p" aria-label="Choose your pet"></button><div id="box" class="p"></div><button id="duo" class="p" aria-label="Switch between game and deck"></button><button id="again" class="p" aria-label="Refresh"></button><button id="bell" class="p" aria-label="Notifications"></button><button id="alert" class="p"><div class="cut"></div></button><div id="inbox" class="p"><h2>Notifications</h2><button id="inClear" class="p">Clear all</button><button id="inX" class="p" aria-label="Close"><svg viewBox="0 0 18 18"><path d="M2 2l14 14M16 2L2 16"/></svg></button><div id="inList" class="p"></div><div id="inNone" class="p"><i class="pal"><b>z</b><b>z</b></i>All quiet</div></div>
+<button id="paw" class="p" aria-label="Choose your pet"></button><div id="box" class="p"></div><button id="again" class="p" aria-label="Refresh"></button><button id="bell" class="p" aria-label="Notifications"></button><button id="alert" class="p"><div class="cut"></div></button><div id="inbox" class="p"><h2>Notifications</h2><button id="inClear" class="p">Clear all</button><button id="inX" class="p" aria-label="Close"><svg viewBox="0 0 18 18"><path d="M2 2l14 14M16 2L2 16"/></svg></button><div id="inList" class="p"></div><div id="inNone" class="p"><i class="pal"><b>z</b><b>z</b></i>All quiet</div></div>
 <div id="toast" class="p"></div>
 </div>
 <div id="off"><i class="pal"><b>z</b><b>z</b></i><div id="offText">Can&rsquo;t reach the PC</div><em id="offMore">The deck comes back by itself when the PC is on.</em><button id="offBtn"></button></div><div id="dusk"></div>
@@ -592,7 +601,7 @@ var THEMES={
 var DEEP={gold:['#9a5f12','#9a5f12','154,95,18'],coral:['#b8452c','#b8452c','184,69,44'],rose:['#b23a68','#b23a68','178,58,104'],violet:['#6a4fc0','#6a4fc0','106,79,192'],blue:['#2468ad','#2468ad','36,104,173'],mint:['#1f7a5c','#1f7a5c','31,122,92'],white:['#4b463f','#4b463f','75,70,63']},
  INKS={'#e8a29a':'#b4483b','#bdb2e2':'#6d57b5','#9fcfc4':'#26796a','#a9c3dd':'#346a9c','#e9cc94':'#99691a','#e8b48e':'#ad5f26','#a9cfae':'#3b7f45','#c9d0dc':'#5b6573','#aebbe6':'#4a5fae','#e0b2cb':'#a34778'};
 function rgb(c){return [1,3,5].map(function(i){return parseInt(c.substr(i,2),16);}).join(',');}
-function recolor(T,a){var swap={},k,m,d,i,o,out='',re=/([^{}]+)\{([^{}]*)\}/g,s=document.getElementsByTagName('style')[0].textContent,keep=/#(top|rain|news|clock|date|wx|say|rail|land|off|alert|bell|paw|again|duo|hero|dusk|heir|pet|prop|nest|fire|fly|sail|hull|lit|amb|orb|tone|trees|air|a[A-Z])|\.full|keyframes/,find;
+function recolor(T,a){var swap={},k,m,d,i,o,out='',re=/([^{}]+)\{([^{}]*)\}/g,s=document.getElementsByTagName('style')[0].textContent,keep=/#(top|rain|news|clock|date|wx|say|rail|land|off|alert|bell|paw|again|hero|dusk|heir|pet|prop|nest|fire|fly|sail|hull|lit|amb|orb|tone|trees|air|a[A-Z])|\.full|keyframes/,find;
  if(a[0]!=='#e9c08a'){swap['#e9c08a']=a[0];swap['#f0cf9c']=a[1];swap['233,192,138']=a[2];}
  if(T.card){swap['#1f2128']=swap['#1f2027']=T.card;}
  if(T.light){for(k in INKS)swap[k]=INKS[k];swap['#f6f4ef']=T.ink;swap['#d6d9df']=T.ink;swap['246,244,239']=swap['255,255,255']=rgb(T.ink);swap['#191a1f']=swap['#24262c']=T.card;}
@@ -600,7 +609,7 @@ function recolor(T,a){var swap={},k,m,d,i,o,out='',re=/([^{}]+)\{([^{}]*)\}/g,s=
  while((m=re.exec(s))){o='';if(T.light&&keep.test(m[1]))continue;if(m[2].search(find)<0)continue;d=m[2].split(';');
   for(i=0;i<d.length;i++)if(d[i].length<600&&d[i].search(find)>=0)o+=d[i].replace(find,function(x){return swap[x];})+';';
   if(o)out+=m[1].replace(/\/\*[\s\S]*?\*\//g,'').replace(/@[^{]*$/,'')+'{'+o+'}\n';}
- if(T.light)out+='#box,#inbox{box-shadow:0 10px 26px rgba(70,50,40,.2)}#top,#bell,#paw,#again,#alert,.full #dock{color:#f6f4ef}.tr{background:rgba('+rgb(T.ink)+',.17)}#line{background:rgba('+rgb(T.ink)+',.17)}#toast{color:#fff}';
+ if(T.light)out+='#duo svg{color:'+T.ink+'}#duo.game svg:nth-of-type(1),#duo.deck svg:nth-of-type(2){color:#fffdf8}#box,#inbox{box-shadow:0 10px 26px rgba(70,50,40,.2)}#top,#bell,#paw,#again,#alert,.full #dock{color:#f6f4ef}.tr{background:rgba('+rgb(T.ink)+',.17)}#line{background:rgba('+rgb(T.ink)+',.17)}#toast{color:#fff}';
  return out+(T.css||'');}
 window.deckThemes=function(){var k,o=[],t,a;for(k in THEMES){t=THEMES[k];a=(t.light?DEEP:ACCENTS)[t.accent];o.push({id:k,name:t.n,bg:t.bg,light:!!t.light,ink:t.ink||'#f6f4ef',accent:a[0]});}return o;};
 function theme(){return THEMES[look.theme]||THEMES.glass;}
@@ -694,7 +703,7 @@ function tile(b,page,n){var e=el('button','sc'),t;e._app=b.app?b.app.toLowerCase
 function build(){
  var s=$('short'),all=[],i,b,e,w,t,cols,p;s.innerHTML='';
  for(p in conf.pages)conf.pages[p].forEach(function(x,n){all.push([p,n,x]);});
- var big=look.shortcuts==='large',rows=big&&!tall?all.length>6?3:2:2,h=big?tall?166:rows===3?132:198:tall?106:124;
+ var big=look.shortcuts==='large',rows=big&&!tall?all.length>6?3:2:2,gm=!!(st&&st.game),h=big?tall?gm?140:166:rows===3?gm?112:132:gm?168:198:tall?106:124;flag(s,'tight',gm&&rows===3);
  cols=Math.max(big?tall?3:all.length>4?3:2:4,Math.ceil(all.length/rows));w=(tall?720:540)/cols;
  for(i=0;i<all.length;i++){e=tile(all[i][2],all[i][0],all[i][1]);
   var last=big&&i>=all.length-(all.length%cols||cols)?(cols-(all.length%cols||cols))*w/2:0;
@@ -815,14 +824,14 @@ var gameOff='',gameId='',gameSide='',gameKey='';
 function gameOn(){return !!(st&&st.game&&st.game.id!==gameOff);}
 var hadGame=false;
 function gameSwap(){if(!st||!st.game)return;gameOff=gameOn()?st.game.id:'';gameState();}
-function gameState(){var g=st.game,on=gameOn(),id=on?g.id:'';if(!g)gameOff='';flag($('duo'),'deck',!on);if(!!g!==hadGame){hadGame=!!g;classes();}
+function gameState(){var g=st.game,on=gameOn(),id=on?g.id:'';if(!g)gameOff='';flag($('duo'),'deck',!on);flag($('duo'),'game',on);if(!!g!==hadGame){hadGame=!!g;classes();if(conf&&look.shortcuts==='large')build();}
  if(id!==gameId){if(id&&!gameId){gameSide=side;ambShow(false);boxShow(false);if(inOpen)inShow(false);if(side!=='pc')setSide('mix');}else if(!id&&gameSide){setSide(gameSide);gameSide='';}var had=!!gameId;gameId=id;if(had!==!!id)change(id?'goGame':'endGame',function(){gameLook=!!id;classes();},id?'inGame':'backGame');gameBtns();}
  if(!on)return;var m=g.match,x,min=Math.max(1,gameTime()/60),i,s=$('mStats');put($('mName'),g.name+(m&&m.champ?' \u00b7 '+m.champ:''));flag($('match'),'bare',!m);gameTick();
  x=m?[[m.k+' / '+m.d+' / '+m.a,'Kills, deaths, assists'],[String(m.cs),(m.cs/min).toFixed(1)+' minions a minute'],[m.back?m.back+' s':String(m.level),m.back?'Until you\u2019re back':'Level']]:[];
  while(s.childNodes.length>x.length)s.removeChild(s.lastChild);for(i=0;i<x.length;i++){if(!s.childNodes[i]){s.appendChild(el('div','','<b></b><span></span>'));s.childNodes[i].style.left=i*33.33+'%';}put(s.childNodes[i].firstChild,x[i][0]);put(s.childNodes[i].lastChild,x[i][1]);}}
 /* by the PC's clock, since the iPad's may differ */
 function gameTime(){return Math.max(0,Math.floor((Date.now()-stAt)/1000+st.clock-st.game.since));}
-function gameTick(){if(!gameOn())return;var t=gameTime(),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60;put($('mTime'),(h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x);}
+function gameTick(){if(!st||!st.game)return;var t=gameTime(),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60;t=(h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x;put($('mTime'),t);put($('gTime'),t);}
 /* the most useful shortcuts in a game: talking first, then sound, then the rest */
 function gameBtns(){var k=gameId+tall+(conf?conf.version:''),box=$('mBtns'),all=[],p,i,w,e;if(!gameId||!conf||k===gameKey)return;gameKey=k;box.innerHTML='';
  for(p in conf.pages)conf.pages[p].forEach(function(b,n){var t=((b.label||'')+' '+(b.app||'')).toLowerCase(),v=/mute|mic\b|deaf/.test(t)?0:/discord|teamspeak|teams/.test(t)?1:b.background||/music|spotify/.test(t)?2:b.card==='eq'?3:/screenshot/.test(t)?4:5+n/99;all.push([v,p,n,b]);});
@@ -1282,8 +1291,9 @@ function awake(){if(!oldPad)return;if(failed||!st||!st.awake){if(clip&&!clip.pau
  if(clip&&!clip.paused&&clip.currentTime>0)return;
  if(!full&&Date.now()-clipHint>20000){clipHint=Date.now();petSay('Tap once to keep me awake',5000);}
  if(Date.now()-lastTouch<10000)return;clipLog('page trick');
+ var x=new XMLHttpRequest();x.open('GET',base+'awake',true);x.timeout=3000;x.onload=function(){if(x.status!==204||failed)return;
  location.href=base+'awake';
- setTimeout(function(){window.stop();setTimeout(function(){if(videoOn){run++;frame(0,run);}},60);},0);}
+ setTimeout(function(){window.stop();setTimeout(function(){if(videoOn){run++;frame(0,run);}},60);},0);};x.send();}
 document.addEventListener('touchstart',function(){lastTouch=Date.now();},true);
 document.addEventListener('touchend',clipPlay,true);
 /* dimming at night, an option: any touch brings it back for a minute */
@@ -1309,6 +1319,6 @@ mainSlider=slider($('main'),'master',function(){});
 document.addEventListener('touchmove',function(e){var n=e.target;while(n&&n!==stage){if((n.id==='list'&&n.scrollHeight>n.clientHeight)||(n.id==='inList'&&n.scrollHeight>n.clientHeight)||(n.id==='eqs'&&n.scrollHeight>n.clientHeight)||(n.id==='apps'&&n.scrollWidth>n.clientWidth))return;n=n.parentNode;}e.preventDefault();},false);
 window.addEventListener('resize',fit,false);window.addEventListener('orientationchange',fit,false);
 try{setTint(localStorage.getItem('tint'));}catch(e){setTint('');}
-setSide(side);fit();$('duo').innerHTML='<i></i>'+svg('gamepad')+'<svg viewBox="0 0 24 24"><rect class="f" x="3" y="3" width="8" height="8" rx="2.500"/><rect class="f" x="13" y="3" width="8" height="8" rx="2.500"/><rect class="f" x="3" y="13" width="8" height="8" rx="2.500"/><rect class="f" x="13" y="13" width="8" height="8" rx="2.500"/></svg>';tap($('duo'),gameSwap);tap($('mOff'),gameSwap);tick();petTap();famLoad();dayApply();setInterval(petTick,60);setTimeout(function(){ready=true;classes();},2500);setInterval(tick,500);listen();
+setSide(side);fit();$('duo').innerHTML='<i></i>'+svg('gamepad')+'<svg viewBox="0 0 24 24"><rect class="f" x="3" y="3" width="8" height="8" rx="2.500"/><rect class="f" x="13" y="3" width="8" height="8" rx="2.500"/><rect class="f" x="3" y="13" width="8" height="8" rx="2.500"/><rect class="f" x="13" y="13" width="8" height="8" rx="2.500"/></svg>';tap($('duo'),gameSwap);tick();petTap();famLoad();dayApply();setInterval(petTick,60);setTimeout(function(){ready=true;classes();},2500);setInterval(tick,500);listen();
 })();
 </script></body></html>
