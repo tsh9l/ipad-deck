@@ -18,7 +18,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 KEY_LOCK = Lock()
 
 
@@ -1035,7 +1035,7 @@ class Peace(threading.Thread):
 
 # --------------------------------------------------------------- news headlines
 class News(threading.Thread):
-    """Headlines for the topics in deck.json, from Google News, checked every 5 minutes."""
+    """Headlines for the topics in deck.json, from Google News, checked every 10 minutes."""
     SECTIONS = {"world": "WORLD", "nation": "NATION", "business": "BUSINESS", "technology": "TECHNOLOGY",
                 "entertainment": "ENTERTAINMENT", "sport": "SPORTS", "science": "SCIENCE", "health": "HEALTH"}
     # Stories nobody would call news: puzzle answers, codes, shopping and listicles.
@@ -1063,10 +1063,17 @@ class News(threading.Thread):
         topics, lists, failed = [] if setting.get("on") is False else setting.get("topics") or [], [], False
         for topic in topics[:12]:
             try:
+                if failed == 2400:
+                    raise urllib.error.HTTPError("", 429, "", None, None)
                 lists.append(self.fetch(topic, setting.get("region", "US")))
             except Exception as e:  # keep that topic's last headlines
-                failed = True
-                print("News, %s: %s" % (self.name(topic), e))
+                failed = failed or 300
+                if getattr(e, "code", 0) == 429:  # asked too often: leave it alone for a while
+                    if failed != 2400:
+                        print("Google News wants a break. Trying again in 40 minutes.")
+                    failed = 2400
+                else:
+                    print("News, %s: %s" % (self.name(topic), e))
                 lists.append([i for i in self.items if i["topic"] == self.name(topic)])
         items, seen = [], set()
         for turn in range(5):  # take turns, so one busy topic can't fill the rail
@@ -1078,7 +1085,7 @@ class News(threading.Thread):
                         items.append(stories[turn])
         self.items = items
         self.version = hashlib.md5(json.dumps(items).encode()).hexdigest()[:10] if items else ""
-        self.next_at = time.time() + (60 if failed else 300)
+        self.next_at = time.time() + (failed or 600)
 
     @staticmethod
     def name(topic):
@@ -1942,6 +1949,12 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "":
                 with open(PAGE_FILE, "rb") as f:
                     self.reply(200, f.read(), "text/html; charset=utf-8")
+            elif path == "pet":
+                try:
+                    with open(PET_FILE, encoding="utf-8") as f:
+                        self.reply(200, json.load(f))
+                except (OSError, ValueError):
+                    self.reply(200, {})
             elif path == "config":
                 pages = {n: [{k: b[k] for k in ("label", "icon", "app", "background", "card") if k in b} for b in bs]
                          for n, bs in load_config()["pages"].items()}
@@ -2009,6 +2022,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, {"ok": True})
                 threading.Timer(0.2, WINDOW.quit).start()
                 return
+            if path == "pet":  # how old the pets are and who is out, so every device agrees
+                pet = json.loads(body or b"{}")
+                family = {str(k)[:12]: {n: max(0, min(10 ** 6, int(v.get(n) or 0))) for n in "agk"}
+                          for k, v in list(dict(pet["fam"]).items())[:12]}
+                with open(PET_FILE + "~", "w", encoding="utf-8") as f:
+                    json.dump({"mode": str(pet.get("mode", ""))[:12], "fam": family}, f)
+                os.replace(PET_FILE + "~", PET_FILE)
+                return self.reply(200, {"ok": True})
             if path == "press":
                 if q["v"] != str(os.stat(CONFIG).st_mtime_ns):
                     return self.reply(409, {"error": "Buttons changed, tap again"})
@@ -2106,6 +2127,9 @@ class Server(ThreadingHTTPServer):
     def handle_error(self, request, client):
         if not isinstance(sys.exc_info()[1], ConnectionError):  # a page that closed early is nothing to report
             super().handle_error(request, client)
+
+
+PET_FILE = os.path.join(DATA, "deck-pet.json")
 
 
 def moved(lasting=os.path.join(DATA, "deck-address.txt")):

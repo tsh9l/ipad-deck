@@ -13,7 +13,7 @@ Turn an old iPad into a control panel for your Windows PC. It was made for an iP
 - **Equalizer:** switch between configurations saved in Peace, the interface for Equalizer APO.
 - **Notifications:** unread numbers on app icons, a bell with the total, and a list. Tap one to open its app on the PC.
 - **Player:** the current song and its position, with video in a card or full screen.
-- **Top bar:** time, weather, scrolling news, and a pet that does tricks when you tap it.
+- **Top bar:** time, weather, scrolling news, and a pet that grows up, raises a family and does something different each day.
 
 It has landscape and portrait layouts, and changes on the PC show on the iPad right away.
 
@@ -74,6 +74,17 @@ Open **iPad Deck** on the PC. Changes save by themselves and show on the iPad ri
 
 ![The eight themes](docs/themes.png)
 
+### The pets
+
+![A different scene each day](docs/days.png)
+
+There are five: Mikan, Drizzle, Scoop, Dusk and Ink. Tap the paw on the iPad to choose who is out.
+
+- **They grow** from little to grown to grand. Taps, music and time together all count.
+- **They raise a family**, up to three young each. Drizzle's eggs hatch, Scoop's babies climb out of ice cream cones, Mikan and Dusk have a nest, and Ink's kittens turn up in a box.
+- **They go on:** once a grand pet has three young, one of them can take over as the next generation.
+- **Each day is different:** every weekday has its own scenery, way of walking and activity, and a few dates such as New Year's Eve are special.
+
 An app's notification number clears when you open that app. The deck also counts the unread number that programs such as Discord put on their taskbar icon, and shows **New activity** when a program only flashes. **Clear all** clears the list on the iPad only.
 
 Settings are kept in `deck.json`, in `%LOCALAPPDATA%\iPad Deck`. A shortcut there can also run a command, written as a list: `{"label": "Notes", "run": ["notepad.exe", "C:\\notes.txt"]}`.
@@ -89,7 +100,7 @@ Settings are kept in `deck.json`, in `%LOCALAPPDATA%\iPad Deck`. A shortcut ther
 | `deck.json` | The settings a new install starts with |
 | `video-extension/` | A Chrome add-on that links YouTube and YouTube Music pages to the deck |
 | `packaging/` | The installer, and the test it has to pass before a release |
-| `art/` | The code that draws the pets, landscape and icon, which needs `cairocffi` and `Pillow` |
+| `art/` | The code that draws the pets, landscape and icon, which needs `cairocffi`, `Pillow` and `imagequant` |
 
 GitHub builds the installer, tests it on a clean Windows PC and publishes it when you run the **Installer** workflow with the version number set in `deck.py`, or push a tag such as `v1.1.0`.
 

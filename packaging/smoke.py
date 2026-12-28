@@ -121,6 +121,8 @@ check("the address is the same as before", json.loads(get("settings/data"))["mov
 check("notices a new address", json.loads(get("settings/data"))["moved"] == "192.0.2.9")
 get("settings/address", {})
 check("until it's been seen", json.loads(get("settings/data"))["moved"] == "")
+get("pet", {"mode": "cat", "fam": {"cat": {"a": 91, "g": 0, "k": 1}}})
+check("keeps the pets", json.loads(get("pet"))["fam"]["cat"] == {"a": 91, "g": 0, "k": 1})
 lan = subprocess.run(["powershell", "-c", "(Get-NetIPAddress -AddressFamily IPv4 | ? {$_.InterfaceAlias -notmatch 'Loopback'})[0].IPAddress"], capture_output=True, text=True).stdout.strip()
 for path, wanted in (("state", 401), ("settings", 401), ("", 200)):
     try:
