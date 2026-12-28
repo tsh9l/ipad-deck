@@ -18,7 +18,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 KEY_LOCK = Lock()
 
 
@@ -1141,15 +1141,44 @@ class Weather(threading.Thread):
 
     def fetch(self, place):
         url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=auto&forecast_days=1"
-               "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
+               "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset"
                % (float(place["latitude"]), float(place["longitude"])))
         with urllib.request.urlopen(url, timeout=12) as answer:
             data = json.loads(answer.read(100000))
         code, now, day = data["current"]["weather_code"], data["current"], data["daily"]
         sky = ("clear" if code <= 1 else "partly" if code == 2 else "cloud" if code == 3 else "fog" if code < 50
                else "storm" if code >= 95 else "rain")
-        return {"t": round(now["temperature_2m"]), "sky": sky, "day": bool(now["is_day"]),
+        rise, sets = (int(day[k][0][11:13]) * 60 + int(day[k][0][14:16]) for k in ("sunrise", "sunset"))
+        if sets - rise < 120:  # near the poles there may be no sunrise at all
+            rise, sets = 360, 1110
+        return {"rise": rise, "set": sets, "t": round(now["temperature_2m"]), "sky": sky, "day": bool(now["is_day"]),
                 "hi": round(day["temperature_2m_max"][0]), "lo": round(day["temperature_2m_min"][0])}
+
+
+WALLS = {}
+
+
+def wallpaper(art):
+    """The cover as a soft, dark wallpaper. Blurred here, since that's too much work for an old iPad."""
+    key = hashlib.md5(art).hexdigest()
+    if key not in WALLS:
+        import io
+        from PIL import Image, ImageEnhance, ImageFilter, ImageStat
+        image = Image.open(io.BytesIO(art)).convert("RGB")
+        side = min(image.size)  # the middle, without the bars beside a square cover
+        left, top = (image.width - side) // 2, (image.height - side) // 2
+        image = image.crop((left, top, left + side, top + side)).resize((24, 24), Image.Resampling.BOX)
+        image = image.filter(ImageFilter.GaussianBlur(2.2)).resize((384, 384), Image.Resampling.BICUBIC)
+        image = ImageEnhance.Color(image.filter(ImageFilter.GaussianBlur(14))).enhance(1.35)
+        light = ImageStat.Stat(image.convert("L"))
+        bright = max(light.mean[0], light.extrema[0][1] * 0.6)
+        image = ImageEnhance.Brightness(image).enhance(min(1, 52 / max(1, bright)))
+        out = io.BytesIO()
+        image.save(out, "JPEG", quality=90)
+        if len(WALLS) > 8:
+            WALLS.clear()
+        WALLS[key] = out.getvalue()
+    return WALLS[key]
 
 
 PICTURES = {}
@@ -1980,6 +2009,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "pic":
                 data, kind = get_picture(q["u"])
                 self.reply(200, data, kind, "max-age=86400")
+            elif path == "art" and NOW.art and "wall" in q:
+                self.reply(200, wallpaper(NOW.art), "image/jpeg")
             elif path == "art" and NOW.art:
                 self.reply(200, NOW.art, "image/png" if NOW.art[:4] == b"\x89PNG" else "image/jpeg")
             elif path == "frame":

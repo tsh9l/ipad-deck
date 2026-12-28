@@ -20,6 +20,8 @@ It has landscape and portrait layouts, and changes on the PC show on the iPad ri
 | Notifications | Equalizer |
 |---|---|
 | ![Notification list](docs/notifications.png) | ![Equalizer card](docs/equalizer.png) |
+| **Big view** | |
+| ![The big view at sunset](docs/big.png) | The sky follows your real sunrise and sunset, and the moon its real phase. Tap the clock for the big view, and tap above the hills to go back. |
 | **Pets** | **Portrait** |
 | ![Pet picker](docs/pets.png) | ![Portrait layout](docs/portrait.png) |
 
@@ -66,7 +68,7 @@ Open **iPad Deck** on the PC. Changes save by themselves and show on the iPad ri
 | Page | What you can change |
 |---|---|
 | Shortcuts | Up to 12 apps, websites, files, folders and key combinations, with their names, pictures and order |
-| Look | Theme, layout, accent colour, background, night dimming, 12 or 24 hour clock, and whether the pet, Music and Equalizer cards show |
+| Look | Theme, layout, accent colour, background, night dimming, opening the big view when idle, 12 or 24 hour clock, and whether the pet, Music and Equalizer cards show |
 | Weather and news | Your place, °C or °F, news topics and country |
 | Notifications | Whether they show, whether the message text shows, and apps or windows to leave out |
 | Devices | Which devices can control the PC |
