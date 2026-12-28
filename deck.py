@@ -9,6 +9,7 @@ from concurrent.futures import Future
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 from urllib.parse import parse_qs, quote, urlsplit
+import extras
 
 # Installed, the program's own files sit apart from yours, so an update leaves your settings alone.
 INSTALLED = getattr(sys, "frozen", False)
@@ -18,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 KEY_LOCK = Lock()
 
 
@@ -1151,7 +1152,8 @@ class Weather(threading.Thread):
         rise, sets = (int(day[k][0][11:13]) * 60 + int(day[k][0][14:16]) for k in ("sunrise", "sunset"))
         if sets - rise < 120:  # near the poles there may be no sunrise at all
             rise, sets = 360, 1110
-        return {"rise": rise, "set": sets, "t": round(now["temperature_2m"]), "sky": sky, "day": bool(now["is_day"]),
+        lat = float(place["latitude"])  # the page only learns which half of the world, for seasons and the moon
+        return {"south": lat < 0, "cold": abs(lat) > 42, "rise": rise, "set": sets, "t": round(now["temperature_2m"]), "sky": sky, "day": bool(now["is_day"]),
                 "hi": round(day["temperature_2m_max"][0]), "lo": round(day["temperature_2m_min"][0])}
 
 
@@ -1632,7 +1634,7 @@ def clean_buttons(buttons):
         kept["label"] = " ".join(kept.get("label", "").split())[:24]
         if not kept["label"]:
             raise ValueError("Every shortcut needs a name")
-        if not any(k in kept for k in ("keys", "open", "app", "run")):
+        if kept.get("card") != "focus" and not any(k in kept for k in ("keys", "open", "app", "run")):
             raise ValueError("%s has nothing to do yet" % kept["label"])
         if "keys" in kept:
             parse_combo(kept["keys"])
@@ -1651,7 +1653,7 @@ def change_settings(what, data):
     if what != "save":
         raise ValueError("Unknown setting")
     config = load_config()
-    for part in ("look", "news", "weather", "notifications", "windows", "app"):
+    for part in ("look", "news", "weather", "notifications", "windows", "app", "game"):
         if part in data:
             if not isinstance(data[part], (dict, type(None))):
                 raise ValueError("Those settings don't look right")
@@ -1853,13 +1855,15 @@ def read_state():
              "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": [dict(w, b=NOTICES.badge(w["name"], w["n"])) for w in WINDOWS.items
                          if w["name"].lower() not in WINDOWS.unwanted],
              "notes": NOTICES.state, "badges": NOTICES.badges,
-             "peace": PEACE.state, "ytm": MUSIC.sound()}
+             "peace": PEACE.state, "ytm": MUSIC.sound(), "game": GAMES.now}
     try:
         state["mix"] = AUDIO.call(AUDIO.snapshot)
     except Exception as e:
         state["mix"], state["mixError"] = None, str(e)
     # The tag changes when anything worth redrawing does. The iPad counts seconds by itself.
-    still = dict(state, now={k: v for k, v in (NOW.info or {}).items()})
+    beat = BEAT.state()
+    still = dict(state, now={k: v for k, v in (NOW.info or {}).items()}, beat=beat and beat["v"])
+    state["beat"], state["clock"] = beat, time.time()
     state["tag"] = hashlib.md5(json.dumps(still, sort_keys=True).encode()).hexdigest()[:12]
     return state
 
@@ -2000,6 +2004,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.clip()
             elif path == "awake":  # an empty answer: the iPad stays on the page it has
                 self.reply(204, b"")
+            elif path == "pc":
+                self.reply(200, STATS.get())
+            elif path == "lyrics":
+                song = NOW.info or {}
+                wanted = song and (load_config().get("look") or {}).get("lyrics") is not False
+                self.reply(200, {"lines": LYRICS.get(song["title"], song.get("artist"), song.get("dur") or 0) if wanted else []})
             elif path == "news":
                 self.reply(200, {"version": NEWS.version, "items": NEWS.items, "now": int(time.time())})
             elif path == "notes":
@@ -2193,7 +2203,7 @@ def show_running(what="show"):
 
 
 def main():
-    global DEVICES, WINDOW, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE, NOTICES
+    global DEVICES, WINDOW, AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS, PEACE, NOTICES, STATS, BEAT, LYRICS, GAMES
     os.makedirs(DATA, exist_ok=True)
     if not os.path.exists(CONFIG):
         shutil.copy(os.path.join(HERE, "deck.json"), CONFIG)
@@ -2213,6 +2223,9 @@ def main():
         fail("Problem in deck.json:\n\n%s: %s" % (type(e).__name__, e))
     AUDIO, NOW, VIDEO, MUSIC, NEWS, WEATHER, WINDOWS = ComWorker(), NowPlaying(), Video(), Music(), News(), Weather(), Windows()
     PEACE, NOTICES = Peace(), Notices()
+    STATS, LYRICS = extras.Stats(), extras.Lyrics(VERSION)
+    BEAT = extras.Beat(lambda: bool((NOW.info or {}).get("playing")))
+    GAMES = extras.Games(lambda: WINDOWS.items, load_config)
     AUDIO.ready.wait(20)
     if AUDIO.error:
         print("Volume control is off:", AUDIO.error)

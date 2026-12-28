@@ -22,6 +22,8 @@ It has landscape and portrait layouts, and changes on the PC show on the iPad ri
 | ![Notification list](docs/notifications.png) | ![Equalizer card](docs/equalizer.png) |
 | **Big view** | |
 | ![The big view at sunset](docs/big.png) | The sky follows your real sunrise and sunset, and the moon its real phase. Tap the clock for the big view, and tap above the hills to go back. |
+| **Lyrics and focus timer** | **PC card and game layout** |
+| ![Lyrics in the big view](docs/lyrics.png) | ![The game layout beside the PC card](docs/game.png) |
 | **Pets** | **Portrait** |
 | ![Pet picker](docs/pets.png) | ![Portrait layout](docs/portrait.png) |
 
@@ -71,6 +73,7 @@ Open **iPad Deck** on the PC. Changes save by themselves and show on the iPad ri
 | Look | Theme, layout, accent colour, background, night dimming, opening the big view when idle, 12 or 24 hour clock, and whether the pet, Music and Equalizer cards show |
 | Weather and news | Your place, °C or °F, news topics and country |
 | Notifications | Whether they show, whether the message text shows, and apps or windows to leave out |
+| Games | Whether the deck changes when a game opens, and which other programs count as games |
 | Devices | Which devices can control the PC |
 | App | Starting with Windows, and what closing the window does |
 
@@ -98,6 +101,7 @@ Settings are kept in `deck.json`, in `%LOCALAPPDATA%\iPad Deck`. A shortcut ther
 | `deck.py` | The server on the PC: volume, windows, key presses, music, notifications, news and weather |
 | `page.html` | Everything the iPad shows |
 | `settings.html` | The app window on the PC |
+| `extras.py` | PC readings, the beat, lyrics and games |
 | `connect.html` | What a new device sees first |
 | `deck.json` | The settings a new install starts with |
 | `video-extension/` | A Chrome add-on that links YouTube and YouTube Music pages to the deck |
@@ -114,6 +118,9 @@ Safari on iOS 9 is the limit for `page.html`: plain ES5 JavaScript only, with no
 
 A new device can't do anything until someone at the PC allows it. An allowed device can control the PC, so only say yes to your own. Remove a device on the **Devices** page and it has to ask again.
 
+- Lyrics come from [LRCLIB](https://lrclib.net), a free library. While the big view shows a song, the PC sends it that song's title and artist. Turn this off under **Look**.
+- The beat comes from how loud the PC is, never from the sound itself, and stays on the PC.
+- In League of Legends, your score comes from the address the game offers on the PC for this. Nothing is sent to it.
 - Use the deck only on a network you trust. It uses plain HTTP, so notification text and everything else crosses the network unencrypted, and someone who can listen in could copy a device's access.
 - Don't forward port 8765 to the internet.
 - The settings window works only on the PC itself.

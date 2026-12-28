@@ -123,6 +123,25 @@ get("settings/address", {})
 check("until it's been seen", json.loads(get("settings/data"))["moved"] == "")
 get("pet", {"mode": "cat", "fam": {"cat": {"a": 91, "g": 0, "k": 1}}})
 check("keeps the pets", json.loads(get("pet"))["fam"]["cat"] == {"a": 91, "g": 0, "k": 1})
+pc = json.loads(get("pc"))
+print("PC readings", {k: v for k, v in pc.items()})
+check("reads processor, memory and network", pc["total"] > 1 and 0 <= pc["mem"] <= 100 and soon(lambda: "down" in json.loads(get("pc"))))
+check("no game yet, no beat in silence", json.loads(get("state"))["game"] is None and not json.loads(get("state"))["beat"])
+import shutil
+pretend = pathlib.Path(os.environ["TEMP"]) / "dota2.exe"
+shutil.copy(sys.executable, pretend)
+game = subprocess.Popen([str(pretend), "-c", "import ctypes; ctypes.windll.user32.MessageBoxW(None, 'x', 'Pretend game', 0)"],
+                        env=dict(os.environ, PYTHONHOME=sys.base_prefix, PATH=sys.base_prefix + ";" + os.environ["PATH"]))
+check("notices a game", soon(lambda: json.loads(get("state"))["game"], 20), str([w["n"] for w in json.loads(get("state"))["windows"]]))
+game.kill()
+check("notices it closed", soon(lambda: json.loads(get("state"))["game"] is None, 20))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import extras
+try:  # only for the log: the library may be down, and that must not stop a release
+    found = extras.Lyrics("test").ask("search", track_name="Greensleeves", artist_name="Traditional")
+    print("lyrics library answers", type(found).__name__, len(found), sorted(found[0])[:12] if found else "")
+except Exception as e:
+    print("lyrics library:", e)
 lan = subprocess.run(["powershell", "-c", "(Get-NetIPAddress -AddressFamily IPv4 | ? {$_.InterfaceAlias -notmatch 'Loopback'})[0].IPAddress"], capture_output=True, text=True).stdout.strip()
 for path, wanted in (("state", 401), ("settings", 401), ("", 200)):
     try:
@@ -149,7 +168,7 @@ state = json.loads(get("state"))
 check("state", {"windows", "notes", "badges", "mix", "peace", "news"} <= set(state), str(sorted(state)))
 text = log.read_text("utf-8", "replace")
 check("news", json.loads(get("news"))["items"] or "Too Many Requests" in text)  # Google limits busy build machines
-check("nothing missing", not re.search(r"No module|ModuleNotFound|ImportError|cannot import|DLL load|No tray|No app window|can't be listed|Window looks|taskbar can't be read|flashes are off", text))
+check("nothing missing", not re.search(r"No module|ModuleNotFound|ImportError|cannot import|DLL load|No tray|No app window|can't be listed|can't be heard|PC readings|Games:|Window looks|taskbar can't be read|flashes are off", text))
 print(re.sub(r"(:8765/)\w+", r"\1***", text))
 print("::notice::Log: " + re.sub(r"https?://\S+", "", text)[-900:].replace("\n", "%0A"))
 settings = (data / "deck.json").read_text()
