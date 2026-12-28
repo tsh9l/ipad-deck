@@ -23,6 +23,12 @@ section{display:none}section.on{display:block}
 aside{border-left:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .addr{font-size:20px;line-height:28px;font-weight:600;color:var(--gold);user-select:text;margin:4px 0 10px;word-break:break-all}
+.tip{border-color:rgba(233,192,138,.5)}.tip p{margin:4px 0 12px;color:#d5d2ca}.tip .btn+.btn{margin-left:8px}
+#themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;margin-top:10px}
+#themes button{padding:0 0 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);overflow:hidden;font-size:14px}
+#themes button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.mini{position:relative;display:block;height:84px;margin-bottom:8px}.mini i{position:absolute;border-radius:5px}
+.lay{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
 #frame{position:relative;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
 #frame iframe{border:0;transform-origin:0 0;pointer-events:none;display:block}
 .row{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
@@ -86,7 +92,8 @@ dialog h1{font-size:20px;line-height:28px}
  <div class="box"><strong>On your iPad, open Safari at</strong><div class="addr" id="addr"></div>
   <button class="btn" id="copy">Copy address</button>
   <p class="hint">Both need to be on the same network. The first time, this PC asks you to allow the iPad.</p></div>
- <div><div class="row" style="padding-top:0"><div><strong>Preview</strong></div><div class="seg" id="turn"><button class="on">Landscape</button><button>Portrait</button></div></div>
+ <div id="tips" style="display:contents"></div>
+ <div><div class="row" style="padding-top:0"><div><strong>Preview</strong></div><button class="btn" id="again" title="Loads the preview and every connected iPad again">Refresh</button><div class="seg" id="turn"><button class="on">Landscape</button><button>Portrait</button></div></div>
  <div id="frame"><iframe src="/?preview" title="Preview of the deck" tabindex="-1"></iframe></div></div>
 </aside>
 <div id="status" role="status"></div>
@@ -175,12 +182,25 @@ function toggle(title,note,on,set){const b=el('button',{class:'sw',role:'switch'
 function seg(title,note,options,now,set){const g=el('div',{class:'seg'},...options.map(([v,n])=>{const b=el('button',{class:v===now?'on':'',onclick:()=>{[...g.children].forEach(x=>x.classList.toggle('on',x===b));set(v);}},n);return b;}));return el('div',{class:'row'},el('div',{},title,note?el('small',{},note):null),g);}
 function dots(options,now,set){const g=el('div',{class:'dots'},...options.map(([v,n,c])=>{const b=el('button',{class:v===now?'on':'',onclick:()=>{[...g.children].forEach(x=>x.classList.toggle('on',x===b));set(v);}},el('i',{style:'background:'+c}),n);return b;}));return g;}
 function chips(list,name,off){return el('div',{class:'chips'},...list.map((x,i)=>el('span',{class:'chip'},name(x),el('button',{'aria-label':'Remove '+name(x),onclick:()=>off(i)},'✕'))));}
+/* theme pictures: the deck in miniature */
+function mini(t,left,big){const g=t.light?'rgba(255,255,255,.72)':'rgba(255,255,255,.13)',bg=t.bg||'linear-gradient(#3b4657,#191a1f)',k=(x,y,w,h,c)=>el('i',{style:`left:${left&&w<96?100-x-w:x}%;top:${y}%;width:${w}%;height:${h}%;background:${c}`});
+ const m=el('span',{class:'mini',style:'background:'+bg},k(4,8,52,20,'linear-gradient(#417d9b,#7fa3a0)'),k(60,8,36,66,g),k(4,80,92,14,g),k(64,20,28,4,t.accent),k(64,34,20,4,t.ink),k(64,48,24,4,t.ink));
+ if(big)[[4,33],[22,33],[40,33],[4,55],[22,55],[40,55]].forEach(p=>m.append(k(p[0],p[1],16,19,g)));else{m.append(k(4,33,52,15,g));[4,17.5,31,44.500].forEach(x=>m.append(k(x,54,11.500,20,g)));}
+ return m;}
+function themes(){try{return $('#frame iframe').contentWindow.deckThemes();}catch(e){return [];}}
 const setLook=(k,v)=>{look()[k]=v;save({look:C.look});};
 
 /* look */
-function looks(s){const l=look();s.replaceChildren(el('h1',{},'Look'),el('p',{class:'hint'},'Changes show on the iPad right away.'),
- el('h2',{},'Accent colour'),dots([['gold','Gold','#e9c08a'],['coral','Coral','#ee9a86'],['rose','Rose','#e9a3bd'],['violet','Violet','#b9a8ee'],['blue','Blue','#8fbcf0'],['mint','Mint','#8fd6bd'],['white','White','#e8e6e0']],l.accent||'gold',v=>setLook('accent',v)),
- el('h2',{},'Background'),dots([['song','Match the song','conic-gradient(#8a4a5a,#4a5a8a,#4a7a5a,#8a7a4a,#8a4a5a)'],['graphite','Graphite','#23262c'],['ocean','Ocean','#173a55'],['forest','Forest','#1e4436'],['plum','Plum','#43294f'],['wine','Wine','#54252f'],['sand','Sand','#5a4a35']],l.background||'song',v=>setLook('background',v)),
+function looks(s){const l=look(),all=themes(),now=all.find(t=>t.id===(l.theme||'glass'))||all[0]||{};
+ const g=el('div',{id:'themes'},...all.map(t=>el('button',{class:t.id===now.id?'on':'','aria-pressed':t.id===now.id,onclick:()=>{l.theme=t.id;delete l.accent;delete l.background;save({look:C.look});looks(s);}},mini(t,l.side==='left',l.shortcuts==='large'),t.name)));
+ const own=[['','From the theme',now.accent],['gold','Gold','#e9c08a'],['coral','Coral','#ee9a86'],['rose','Rose','#e9a3bd'],['violet','Violet','#b9a8ee'],['blue','Blue','#8fbcf0'],['mint','Mint','#8fd6bd'],['white','White','#e8e6e0']];
+ s.replaceChildren(el('h1',{},'Look'),el('p',{class:'hint'},'Changes show on the iPad right away.'),el('h2',{},'Theme'),g,
+ el('h2',{},'Layout'),el('div',{class:'box'},
+  seg('Mixer and music card','Landscape only. In portrait it stays below the shortcuts',[['right','Right'],['left','Left']],l.side||'right',v=>{setLook('side',v);looks(s);}),
+  seg('Shortcuts','Large takes the space of the open windows row',[['normal','Normal'],['large','Large']],l.shortcuts||'normal',v=>{setLook('shortcuts',v);looks(s);}),
+  toggle('Dim at night','From 10 pm to 7 am, a minute after your last touch',l.dim===true,v=>setLook('dim',v))),
+ el('h2',{},'Accent colour'),dots(own,l.accent||'',v=>{if(v)l.accent=v;else delete l.accent;save({look:C.look});}),
+ ...(now.light?[]:[el('h2',{},'Background'),dots([['','From the theme',now.bg||'conic-gradient(#8a4a5a,#4a5a8a,#4a7a5a,#8a7a4a,#8a4a5a)'],...(now.bg?[['song','Match the song','conic-gradient(#8a4a5a,#4a5a8a,#4a7a5a,#8a7a4a,#8a4a5a)']]:[]),['graphite','Graphite','#23262c'],['ocean','Ocean','#173a55'],['forest','Forest','#1e4436'],['plum','Plum','#43294f'],['wine','Wine','#54252f'],['sand','Sand','#5a4a35']],now.bg?l.background||'':l.background==='song'?'':l.background||'',v=>{if(v)l.background=v;else delete l.background;save({look:C.look});})]),
  el('h2',{},'Show on the deck'),el('div',{class:'box'},
   toggle('Pet','Choose which one with the paw on the iPad',l.pet!==false,v=>setLook('pet',v)),
   toggle('Music card','Pick YouTube Music songs from the iPad',l.music!==false,v=>setLook('music',v)),
@@ -218,10 +238,14 @@ const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<2?'Used just n
 function devices(s){s.replaceChildren(el('h1',{},'Devices'),el('p',{class:'hint'},'These can control this PC. Remove one and it has to ask again.'),
  el('div',{class:'box',style:'margin-top:18px'},...(D.devices.length?D.devices.map(d=>el('div',{class:'row'},el('div',{},d.name,el('small',{},ago(d.seen))),el('button',{class:'btn bad',onclick:async()=>{try{await api('/settings/forget',{id:d.id});await load();say(d.name+' removed');devices(s);}catch(e){say(e.message,true);}}},'Remove'))):[el('p',{class:'hint',style:'margin:0'},'No devices yet. Open the address on your iPad and tap Connect.')])));}
 function app(s){const a=C.app||(C.app={});s.replaceChildren(el('h1',{},'App'),el('div',{class:'box',style:'margin-top:18px'},
- toggle('Start with Windows','Starts hidden in the tray when you sign in',D.autostart,async v=>{try{D.autostart=(await api('/window/autostart',{on:v})).autostart;say('Saved');}catch(e){say(e.message,true);}}),
+ toggle('Start with Windows','Starts hidden in the tray when you sign in',D.autostart,async v=>{try{D.autostart=(await api('/window/autostart',{on:v})).autostart;say('Saved');tips();}catch(e){say(e.message,true);}}),
  seg('When I close this window',null,[['ask','Ask'],['tray','Hide in tray'],['quit','Close fully']],a.close||'ask',v=>{a.close=v;save({app:a});})),
  el('div',{class:'inline',style:'margin-top:18px'},el('button',{class:'btn',onclick:()=>api('/window/hide',{})},'Hide in tray now'),el('button',{class:'btn bad',onclick:()=>askClose()},'Close…')));}
 
+/* notes that need an answer */
+function tips(){const t=$('#tips');t.replaceChildren();
+ if(D.moved)t.append(el('div',{class:'box tip',role:'status'},el('strong',{},'This PC has a new address'),el('p',{},'It was '+D.moved+'. An iPad shortcut made with that address opens a white page. Open the address above in Safari, then add it to the home screen again.'),el('p',{},'To keep one address, reserve it for this PC in your router’s app.'),el('button',{class:'btn',onclick:async()=>{await api('/settings/address',{}).catch(()=>{});D.moved='';tips();}},'Got it')));
+ if(!D.autostart)t.append(el('div',{class:'box tip'},el('strong',{},'Start with Windows is off'),el('p',{},'After a restart, the iPad can’t connect until you open this app.'),el('button',{class:'btn main',onclick:async()=>{try{D.autostart=(await api('/window/autostart',{on:true})).autostart;say(D.autostart?'It will start with Windows':'Windows didn’t allow it',!D.autostart);tips();if(page==='App')open_('App');}catch(e){say(e.message,true);}}},'Turn on')));}
 /* closing */
 window.askClose=()=>{const d=$('#bye');$('#add').close();if(!d.open)d.showModal();d.querySelector('.main').focus();};
 $('#bye').addEventListener('click',async e=>{const x=e.target.dataset.x;if(!x)return;$('#bye').close();if(x==='stay')return;try{await api('/window/'+x,{remember:$('#always').checked});}catch(e){}});
@@ -232,11 +256,12 @@ function open_(n){page=n;document.querySelectorAll('nav button').forEach(b=>{con
 let tall=false;function fit(){const f=$('#frame'),i=f.firstElementChild,W=tall?768:1024,H=tall?1004:748,w=tall?Math.min(f.parentElement.clientWidth,300):f.parentElement.clientWidth,k=w/W;f.style.width=w+'px';f.style.height=Math.round(H*k)+'px';i.style.width=W+'px';i.style.height=H+'px';i.style.transform=`scale(${k})`;}
 $('#turn').onclick=e=>{const b=e.target.closest('button');if(!b)return;tall=b.textContent==='Portrait';[...$('#turn').children].forEach(x=>x.classList.toggle('on',x===b));fit();};
 addEventListener('resize',fit);
+$('#again').onclick=async()=>{const b=$('#again');b.disabled=true;try{await api('/window/refresh',{});await load();$('#frame iframe').contentWindow.location.reload();open_(page);say('Refreshed');}catch(e){say('The deck isn’t answering. Close this window and open iPad Deck again.',true);}setTimeout(()=>b.disabled=false,1200);};
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(D.address);}catch{const r=document.createRange();r.selectNodeContents($('#addr'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy');}say('Address copied');};
-async function load(){D=await api('/settings/data');C=D.config;buttons=Object.values(C.pages).flat();$('#addr').textContent=D.address.replace('http://','');$('footer').textContent='Version '+D.version;}
+async function load(){D=await api('/settings/data');C=D.config;buttons=Object.values(C.pages).flat();$('#addr').textContent=D.address.replace('http://','');$('footer').textContent='Version '+D.version;tips();}
 (async()=>{const nav=$('nav');Object.keys(PAGES).forEach(n=>nav.append(el('button',{onclick:async()=>{if(n==='Devices'||n==='Notifications')await load().catch(()=>{});open_(n);}},n)));nav.append(el('footer'));
  try{await load();}catch(e){$('#main').textContent='The deck isn’t answering. Close this window and open iPad Deck again.';return;}
  fit();const f=$('#frame iframe'),grab=()=>{try{symbols=f.contentWindow.deckSymbols();if(page==='Shortcuts')open_('Shortcuts');}catch(e){setTimeout(grab,200);}};open_('Shortcuts');grab();
  /* no preview to keep going while the window is hidden */
- document.addEventListener('visibilitychange',()=>{if(document.hidden){f.src='about:blank';}else{f.src='/?preview';api('/settings/data').then(d=>{D.address=d.address;$('#addr').textContent=d.address.replace('http://','');}).catch(()=>{});}});})();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){f.src='about:blank';}else{f.src='/?preview';api('/settings/data').then(d=>{D.address=d.address;D.moved=d.moved;D.autostart=d.autostart;tips();$('#addr').textContent=d.address.replace('http://','');}).catch(()=>{});}});})();
 </script></body></html>

@@ -66,11 +66,13 @@ Open **iPad Deck** on the PC. Changes save by themselves and show on the iPad ri
 | Page | What you can change |
 |---|---|
 | Shortcuts | Up to 12 apps, websites, files, folders and key combinations, with their names, pictures and order |
-| Look | Accent colour, background, 12 or 24 hour clock, and whether the pet, Music and Equalizer cards show |
+| Look | Theme, layout, accent colour, background, night dimming, 12 or 24 hour clock, and whether the pet, Music and Equalizer cards show |
 | Weather and news | Your place, °C or °F, news topics and country |
 | Notifications | Whether they show, whether the message text shows, and apps or windows to leave out |
 | Devices | Which devices can control the PC |
 | App | Starting with Windows, and what closing the window does |
+
+![The eight themes](docs/themes.png)
 
 An app's notification number clears when you open that app. The deck also counts the unread number that programs such as Discord put on their taskbar icon, and shows **New activity** when a program only flashes. **Clear all** clears the list on the iPad only.
 
@@ -113,6 +115,8 @@ The log is `deck.log`, in `%LOCALAPPDATA%\iPad Deck`.
 |---|---|
 | "Another copy of the deck is still running" | Stop the other one first. If it came from the source, run its `Stop Deck.bat` |
 | The iPad can't open the address | Check both are on the same network, and that Windows Firewall allows iPad Deck on private networks |
+| The iPad shows only a white page | Your PC may have a new address, or was off when the shortcut opened. Check the address in the app. If it's the same, close the shortcut on the iPad and open it again. If it changed, open the new one in Safari and add it to the home screen again. Reserving the address for your PC in your router stops it changing |
+| The deck looks stuck | Tap the refresh button beside the bell |
 | The iPad says the PC said no | Wait a minute, tap **Connect** again and choose **Yes** on the PC |
 | The app window opens in your browser | Install the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) from Microsoft |
 | The Music card says YouTube Music isn't open | Check the add-on is on in `chrome://extensions`, then reload the YouTube Music tab |

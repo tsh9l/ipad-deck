@@ -21,6 +21,7 @@ LicenseFile=..\LICENSE
 SetupIconFile=..\icon.ico
 UninstallDisplayIcon={app}\iPad Deck.exe
 WizardStyle=modern
+UsePreviousTasks=no
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
@@ -28,7 +29,7 @@ OutputDir=..\dist
 OutputBaseFilename=iPad-Deck-Setup-{#Version}
 
 [Tasks]
-Name: startup; Description: "Start the deck when I sign in to Windows"; Check: AskAboutStartup
+Name: startup; Description: "Start the deck when I sign in to Windows (recommended)"
 Name: desktop; Description: "Add a desktop icon"; Flags: unchecked
 
 [InstallDelete]
@@ -52,6 +53,8 @@ Name: "{userdesktop}\iPad Deck"; Filename: "{app}\iPad Deck.exe"; Tasks: desktop
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "iPad Deck"; ValueData: """{app}\iPad Deck.exe"" --hidden"; Tasks: startup
+; Task Manager keeps its own off switch. Ticking the box above clears it.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "iPad Deck"; Flags: deletevalue uninsdeletevalue; Tasks: startup
 ; Written by the app too, so it always goes when the app does.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "iPad Deck"; Flags: uninsdeletevalue
 
@@ -62,21 +65,6 @@ Filename: "{app}\iPad Deck.exe"; Description: "Start iPad Deck now"; Flags: nowa
 Filename: "{app}\iPad Deck.exe"; Parameters: "--stop --quiet"; RunOnceId: "Stop"
 
 [Code]
-var
-  Ask: Boolean;
-
-// An update leaves this choice as it was set in the app. Version 1.0 had no such setting.
-function InitializeSetup(): Boolean;
-begin
-  Ask := not FileExists(ExpandConstant('{autopf}\iPad Deck\iPad Deck.exe')) or FileExists(ExpandConstant('{userstartup}\iPad Deck.lnk'));
-  Result := True;
-end;
-
-function AskAboutStartup(): Boolean;
-begin
-  Result := Ask;
-end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;

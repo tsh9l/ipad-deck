@@ -108,6 +108,19 @@ config = json.loads(get("settings/data"))["config"]
 get("settings/save", {"look": {"accent": "mint"}, "buttons": sum(config["pages"].values(), []) + [{"label": "Mine", "open": "https://example.com"}]})
 check("saves changes", json.loads(get("config"))["look"]["accent"] == "mint" and json.loads(get("config"))["pages"]["Shortcuts"][-1]["label"] == "Mine")
 check("turns sign-in start off and on", not window("autostart", on=False)["autostart"] and not at_sign_in() and window("autostart", on=True)["autostart"] and at_sign_in())
+approved = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+with winreg.CreateKey(winreg.HKEY_CURRENT_USER, approved) as key:  # what Task Manager's Disable does
+    winreg.SetValueEx(key, "iPad Deck", 0, winreg.REG_BINARY, b"\x03" + bytes(11))
+check("notices when Task Manager turned it off", not json.loads(get("settings/data"))["autostart"])
+check("turning it on again wins", window("autostart", on=True)["autostart"] and json.loads(get("settings/data"))["autostart"])
+before = json.loads(get("state"))["design"]
+window("refresh")
+check("refresh reaches the pages", json.loads(get("state"))["design"] != before)
+check("the address is the same as before", json.loads(get("settings/data"))["moved"] == "")
+(data / "deck-address.txt").write_text("192.0.2.9")
+check("notices a new address", json.loads(get("settings/data"))["moved"] == "192.0.2.9")
+get("settings/address", {})
+check("until it's been seen", json.loads(get("settings/data"))["moved"] == "")
 lan = subprocess.run(["powershell", "-c", "(Get-NetIPAddress -AddressFamily IPv4 | ? {$_.InterfaceAlias -notmatch 'Loopback'})[0].IPAddress"], capture_output=True, text=True).stdout.strip()
 for path, wanted in (("state", 401), ("settings", 401), ("", 200)):
     try:

@@ -18,7 +18,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 KEY_LOCK = Lock()
 
 
@@ -1260,7 +1260,7 @@ class Taskbar(threading.Thread):
         except Exception as e:
             return print("The taskbar can't be read:", type(e).__name__, str(e)[:150])
         failed = 0
-        while failed < 20:
+        while True:
             try:
                 bar = reader.ElementFromHandle(find("Shell_TrayWnd", None))
                 all_ = bar.FindAllBuildCache(4, button, wanted)
@@ -1270,8 +1270,8 @@ class Taskbar(threading.Thread):
             except Exception as e:  # Explorer restarts now and then
                 failed += 1
                 if failed == 20:
-                    print("The taskbar stopped answering:", type(e).__name__, str(e)[:150])
-            time.sleep(1.5)
+                    print("The taskbar isn't answering:", type(e).__name__, str(e)[:150])
+            time.sleep(1.5 if failed < 20 else 15)
 
     def take(self, buttons):
         counts = {}
@@ -1608,6 +1608,10 @@ def change_settings(what, data):
     if what == "forget":
         DEVICES.forget(str(data.get("id")))
         return {"ok": True}
+    if what == "address":  # the new address has been seen
+        with open(os.path.join(DATA, "deck-address.txt"), "w", encoding="utf-8") as f:
+            f.write(lan_ip())
+        return {"ok": True}
     if what != "save":
         raise ValueError("Unknown setting")
     config = load_config()
@@ -1636,6 +1640,17 @@ RUN_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"
 
 def starts_with_windows(change=None):
     """Whether the deck starts at sign-in. Pass True or False to change it."""
+    def switched_off(forget=False):
+        """Task Manager and Windows Settings keep their own off switch, which would win over ours."""
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY.replace("Run", "Explorer\\StartupApproved\\Run"), 0,
+                                winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+                if forget:
+                    winreg.DeleteValue(key, "iPad Deck")
+                    return False
+                return bool(winreg.QueryValueEx(key, "iPad Deck")[0][0] & 1)
+        except (OSError, IndexError, TypeError):
+            return False
     import winreg
     program = '"%s"' % sys.executable + ("" if INSTALLED else ' "%s"' % os.path.abspath(__file__)) + " --hidden"
     if change is not None:  # version 1.0 used the Startup folder instead
@@ -1647,13 +1662,14 @@ def starts_with_windows(change=None):
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
         if change:
             winreg.SetValueEx(key, "iPad Deck", 0, winreg.REG_SZ, program)
+            switched_off(forget=True)
         elif change is not None:
             try:
                 winreg.DeleteValue(key, "iPad Deck")
             except OSError:
                 pass
         try:
-            return bool(winreg.QueryValueEx(key, "iPad Deck")[0])
+            return bool(winreg.QueryValueEx(key, "iPad Deck")[0]) and not switched_off()
         except OSError:
             return False
 
@@ -1677,7 +1693,13 @@ class Window:
                 item(lambda _: "On the iPad: " + address().replace("http://", ""), None, enabled=False),
                 pystray.Menu.SEPARATOR,
                 item("Close iPad Deck", lambda: self.quit())))
-            threading.Thread(target=self.tray.run, daemon=True).start()
+            def show():
+                for _ in range(120):  # at sign-in the deck can be ready before the taskbar is
+                    if ctypes.windll.user32.FindWindowW("Shell_TrayWnd", None):
+                        break
+                    time.sleep(0.5)
+                self.tray.run()
+            threading.Thread(target=show, daemon=True).start()
         except Exception as e:
             print("No tray icon:", type(e).__name__, e)
 
@@ -1782,6 +1804,8 @@ class Window:
                 threading.Timer(0.15, self.quit).start()
         elif what == "autostart":
             return {"ok": True, "autostart": starts_with_windows(bool(data.get("on")))}
+        elif what == "refresh":  # every page showing the deck loads itself again
+            Handler.refreshed += 1
         elif what != "state":
             raise ValueError("Unknown action")
         return {"ok": True, "visible": self.visible, "window": bool(self.view), "tray": bool(self.tray)}
@@ -1789,7 +1813,7 @@ class Window:
 
 # ---------------------------------------------------------------- web server
 def read_state():
-    state = {"version": str(os.stat(CONFIG).st_mtime_ns), "design": str(os.stat(PAGE_FILE).st_mtime_ns),
+    state = {"version": str(os.stat(CONFIG).st_mtime_ns), "design": "%d-%d" % (os.stat(PAGE_FILE).st_mtime_ns, Handler.refreshed),
              "now": NOW.state(), "video": VIDEO.available(), "awake": True, "music": MUSIC.here(), "news": NEWS.version, "weather": WEATHER.now, "windows": [dict(w, b=NOTICES.badge(w["name"], w["n"])) for w in WINDOWS.items
                          if w["name"].lower() not in WINDOWS.unwanted],
              "notes": NOTICES.state, "badges": NOTICES.badges,
@@ -1808,7 +1832,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 65
     disable_nagle_algorithm = True
-    seen = {}
+    seen, refreshed = {}, 0
 
     def reply(self, code, body, kind="application/json; charset=utf-8", cache="no-store", secret=None, to=None):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -1882,7 +1906,7 @@ class Handler(BaseHTTPRequestHandler):
                 Handler.seen["settings"] = True
                 print("Settings opened")
             return self.reply(200, {
-                "config": load_config(), "address": address(), "version": VERSION, "autostart": starts_with_windows(), "keys": sorted(VK), "equalizer": bool(PEACE.state),
+                "config": load_config(), "address": address(), "moved": moved(), "version": VERSION, "autostart": starts_with_windows(), "keys": sorted(VK), "equalizer": bool(PEACE.state),
                 "devices": [dict(d, id=k) for k, d in sorted(DEVICES.known.items(), key=lambda x: -x[1]["seen"])],
                 "windows": sorted({w["name"] for w in WINDOWS.items}, key=str.lower),
                 "senders": sorted({i["app"] for i in NOTICES.items}, key=str.lower)})
@@ -2082,6 +2106,20 @@ class Server(ThreadingHTTPServer):
     def handle_error(self, request, client):
         if not isinstance(sys.exc_info()[1], ConnectionError):  # a page that closed early is nothing to report
             super().handle_error(request, client)
+
+
+def moved(lasting=os.path.join(DATA, "deck-address.txt")):
+    """The address from last time, if the PC has a new one: the router may give one after a restart."""
+    try:
+        with open(lasting, encoding="utf-8") as f:
+            before = f.read().strip()
+    except OSError:
+        before = ""
+    now = lan_ip()
+    if now[:1].isdigit() and not before:
+        with open(lasting, "w", encoding="utf-8") as f:
+            f.write(now)
+    return before if before and now[:1].isdigit() and before != now else ""
 
 
 def address():
