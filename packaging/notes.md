@@ -1,14 +1,10 @@
-Six new things: the beat, lyrics, a game layout, a PC card, seasons and a focus timer.
+Smoother changes between views, and a switch between the game layout and your normal deck.
 
-**New in 1.5**
-- **Moves with the music:** the pets bop and the player glows on the beat.
-- **Lyrics:** the big view shows them line by line, in time with the song. They come from LRCLIB, a free library, so not every song has them. The PC sends the title and artist to look them up. You can turn this off under **Look**.
-- **Game layout:** when a game opens, the deck shows a match timer, your most useful shortcuts and the mixer. League of Legends shows your score too. Tap **Normal deck** to go back.
-- **PC card:** a new tab with processor, graphics, memory, temperature and network.
-- **Seasons:** blossom in spring, butterflies and fireflies in summer, falling leaves in autumn, and mist or snow in winter, for your half of the world.
-- **Focus timer:** in the big view. Your pet naps beside the countdown, then wakes you for a break. There's also a ready-made shortcut for it.
+**New in 1.5.1**
+- **Game and deck switch:** while a game is open, a small switch sits on the top bar. Tap it to go to the normal deck and back as often as you like. Before, there was no way back to the game layout until the next game.
+- **Smooth changes:** the game layout and the big view no longer snap in. The old view steps back, then the new one comes in piece by piece, and the same in reverse.
 
-**Fixed:** the moon's shape was mirrored south of the equator.
+**Fixed:** the game card looked grey on the light themes.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
