@@ -1,3 +1,4 @@
+"""The landscape, Mikan the capybara and the small effects, drawn with cairo."""
 import cairocffi as C,math,base64,io
 from PIL import Image
 def rgb(h,a=1):return tuple(int(h[i:i+2],16)/255 for i in(1,3,5))+(a,)
@@ -80,5 +81,3 @@ DUSK=dict(g1='#5a5a66',g2='#2c2c3c',sun='#ffdcae',h1='#a8707f',h2='#80607a',h3='
 NIGHT=dict(g1='#26364a',g2='#141c2b',sun='#eef1f7',h1='#2b3a5c',h2='#243250',h3='#202c46',t='#1a2233',l='#22344a',l2='#2d455c',o='#c98a4e',w='#3f5b86',stars=1)
 CLOUD=SV('<g fill="#fff"><ellipse cx="26" cy="12" rx="22" ry="4"/><ellipse cx="22" cy="8.500" rx="9" ry="6"/><ellipse cx="33" cy="9.500" rx="7" ry="4.500"/></g>',52,18)
 HEART=SV('<path fill="#f08a9c" d="M7 12.500C2.500 9.500 1 7 1 4.700A3.200 3.200 0 0 1 7 3a3.200 3.200 0 0 1 6 1.700c0 2.300-1.500 4.800-6 7.800z"/>',14,13)
-if __name__=='__main__':
-    s=sheet();s.write_to_png('sm.png');im=Image.open('sm.png').convert('RGBA');bg=Image.new('RGBA',im.size,(70,110,120,255));bg.alpha_composite(im);bg.resize((im.width*2,im.height*2)).save('sm.png');print(len(uri(s,64)),len(land(DAY)),len(land(NIGHT)))

@@ -61,7 +61,4 @@ nest=dict(
  cat=svg(NW,NH,e(22,24,18,2,'#10201c','.25')+p('M7 11h30v13H7z','#c99a63')+p('M7 11h30v3.500H7z','#a87a48')+p('M7 11L1 7l5-3 6 7zM37 11l6-4-5-3-6 7z','#ddb27c')+p('M15 11l1-7 4 4h4l4-4 1 7z','#363945')+e(19.4,9.4,1.2,1.2,'#f0cc7a')+e(24.6,9.4,1.2,1.2,'#f0cc7a')+heart(22,19.500,.75,'#d9685c')))
 PROPS=dict(picnic=picnic,garden0=garden(0),garden1=garden(1),garden2=garden(2),balloons=kite,beach=beach,music=music,party=party,camp=camp,festive=tree,hearts=hearts,pumpkins=pumpkin,lanterns=lanterns)
 if __name__=='__main__':
-    h='<body style="margin:0;background:#6f9d86;zoom:2">'+''.join('<img src="%s" style="margin:6px;border-bottom:1px solid #0003">'%uri(s) for s in list(PROPS.values())+[one,boat,fire]+list(nest.values()))+'<br><img src="%s"><br><img src="%s">'%(uri(string(0)),uri(string(1)))
-    open('/tmp/sc.html','w').write(h);print(sum(len(uri(s)) for s in list(PROPS.values())+[one,boat,fire,string(0),string(1)]+list(nest.values())))
-    from playwright.sync_api import sync_playwright
-    with sync_playwright() as q:b=q.chromium.launch();g=b.new_page(viewport={'width':1500,'height':760});g.goto('file:///tmp/sc.html');g.screenshot(path='/tmp/sc.png');b.close()
+    for k,v in list(PROPS.items())+[('nest-'+k,v) for k,v in nest.items()]:open(k+'.svg','w').write(v)

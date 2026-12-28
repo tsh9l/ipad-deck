@@ -1,3 +1,5 @@
+"""The grown creatures and little Mikan. Run "python crew.py" to draw sprites.png: nine rows (three outfits for
+Mikan, baby, grand, snail, crab, hedgehog, cat) by seven poses. page.html holds it as text."""
 import cairocffi as C,math
 from smooth import rgb,mandarin,frame as capy,K
 class D:
@@ -111,6 +113,4 @@ def crew_sheet():
             c=C.Context(s);c.scale(K,K);c.rectangle(k*56,r*38,56,38);c.clip();c.translate(k*56+1.4,r*38+2);c.scale(.95,.95);fn(c,k)
     return s
 if __name__=='__main__':
-    from PIL import Image
-    crew_sheet().write_to_png('/tmp/cr.png');im=Image.open('/tmp/cr.png').convert('RGBA').crop((0,3*76,784,684));bg=Image.new('RGBA',im.size,(70,125,140,255));bg.alpha_composite(im);bg.resize((im.width*2,im.height*2),3).save('/tmp/cr2.png')
-    import os;print(os.path.getsize('/tmp/cr.png'))
+    crew_sheet().write_to_png('sprites.png')

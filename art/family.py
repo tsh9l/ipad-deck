@@ -1,4 +1,5 @@
-"""The little and the grand ones: rows 9 to 16 of the pet sheet."""
+"""The little and the grand ones. Run "python family.py" to draw sprites.png: 17 rows by seven
+poses, with the ones from crew.py first. page.html holds it as text, cut to 256 colours by imagequant."""
 import cairocffi as C,math
 from smooth import rgb,mandarin,frame as capy,K
 from crew import D,pose,baby,elder,snail,crab,hedgehog,cat
@@ -107,7 +108,4 @@ def small():
     from PIL import Image;import io
     b=io.BytesIO();sheet().write_to_png(b);im=Image.open(io.BytesIO(b.getvalue())).convert('RGBA')
     o=io.BytesIO();im.save(o,'PNG',optimize=True);return o.getvalue(),im
-if __name__=='__main__':
-    from PIL import Image
-    b,im=small();print(len(b),im.size);im.save('/tmp/fam.png')
-    q=im.crop((0,9*76,784,17*76));bg=Image.new('RGBA',q.size,(90,140,130,255));bg.alpha_composite(q);bg.resize((q.width*2,q.height*2),3).save('/tmp/fam2.png')
+if __name__=='__main__':open('sprites.png','wb').write(small()[0])
