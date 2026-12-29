@@ -514,7 +514,8 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 #far .leaf{width:8px;height:8px;border-radius:70% 0 70% 0;opacity:.75;animation:falls 30s linear infinite}#far .flake{width:5px;height:5px;border-radius:3px;background:#fff;opacity:.55;animation:falls 26s linear infinite}
 @keyframes falls{0%{transform:translate3d(0,100px,0) rotate(0deg)}25%{transform:translate3d(-50px,230px,0) rotate(110deg)}50%{transform:translate3d(-20px,360px,0) rotate(190deg)}75%{transform:translate3d(-80px,490px,0) rotate(300deg)}100%{transform:translate3d(-60px,820px,0) rotate(400deg)}}
 #far .wetd{width:1px;height:16px;background:rgba(200,222,240,.32);animation:pours 1.15s linear infinite}@keyframes pours{from{transform:translate3d(0,110px,0)}to{transform:translate3d(-24px,760px,0)}}
-#world .kid{top:0}#world .kid b{transform:none}.tall #world .kid b{transform:scale(.86)}
+#frd{display:none;top:0;pointer-events:none;-webkit-transform-origin:28px 35px;transform-origin:28px 35px}.whole #frd{display:block}.full #frd,.amb #frd{display:none!important}.backBig #frd{animation:none}
+#frd b{transform:none;transition:transform .4s}.tall #frd b{transform:scale(.86)}#frd.out b{transform:scale(.72)}.tall #frd.out b{transform:scale(.56)}
 .sc.tapped .ic,.sc.tapped span,.app.tapped .ic{animation:pip .42s ease-out}@keyframes pip{0%{transform:scale(1.04,.92)}42%{transform:translate3d(0,-9px,0) scale(.98,1.03)}80%{transform:translate3d(0,0,0) scale(1.03,.97)}100%{transform:none}}
 
 /* PORTRAIT, joined: fewer things at once and room between them. Open windows are a row of icons, the mixer shows four,
@@ -530,7 +531,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .whole.tall.big #paneS{top:150px;height:312px}.whole.tall.big #short{top:158px;height:304px}.whole.tall.big.hasGame #paneS{top:212px;height:250px}.whole.tall.big.hasGame #short{top:216px;height:248px}.whole.tall.big #paneG{height:56px}
 .whole.tall.big.hasGame #short .sc{height:118px}.whole.tall.big.hasGame #short .sc span{width:76px;height:76px;margin:2px auto 8px;padding:16px}.whole.tall.big.hasGame #short .sc svg{width:42px;height:42px}.whole.tall.big.hasGame #short .sc .ic{width:78px;height:78px;margin:1px auto 7px}
 .tall #ridge{top:712px;height:254px}
-</style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage"><div id="glow" class="p"><i></i></div><div id="slab" class="p pane"></div><div id="world" class="p"><div id="far"></div><div id="ridge" class="p"></div><div id="frd" class="p kid"><s><b><i></i></b></s></div></div>
+</style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage"><div id="glow" class="p"><i></i></div><div id="slab" class="p pane"></div><div id="world" class="p"><div id="far"></div><div id="ridge" class="p"></div></div><div id="frd" class="p kid"><s><b><i></i></b></s></div>
 
 <div id="top" class="p"><div id="orb" class="p"></div><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><div id="land" class="p"></div><div id="trees" class="p"></div><div id="tone" class="p"></div><div id="air" class="p"></div><div id="rain" class="p"></div><div id="lit1" class="p lit"></div><div id="lit2" class="p lit"></div><div id="clock" class="p"></div><div id="date" class="p"><b></b><span></span></div><div id="wx" class="p"></div><div id="prop" class="p"></div><div id="fire" class="p"></div><div id="nest" class="p"></div><div id="sail" class="p"></div><div id="kids"></div><div id="pet" class="p"><s><i></i><b id="fly"></b></s></div><div id="hull" class="p"></div><div id="say" class="p"></div><div id="rail" class="p"><div id="news" class="p"></div></div></div>
 <div id="amb" class="p"><div id="aStars" class="p"></div><div id="aClock" class="p"></div><div id="aDate" class="p"></div><div id="aWx" class="p"></div><div id="aArt" class="p"></div><div id="aSong" class="p"></div><div id="aBy" class="p"></div><div id="aLyr" class="p"><div></div></div><div id="aBar" class="p"><i></i></div><div id="aTip" class="p">Tap here to go back</div><div id="aFocus" class="p"></div></div><div id="paneA" class="p pane"></div><div id="paneS" class="p pane"></div><div id="paneC" class="p pane"></div><div id="apps" class="p"><p id="noWin" class="fade">Programs you open on the PC show here.</p></div><div id="short" class="p"></div>
@@ -1008,19 +1009,40 @@ function worldDraw(night,wet){var n=seasonOf(new Date()),cold=!!(st&&st.weather&
  else if(night&&n==='summer')for(i=0;i<8;i++)add('spark','left:'+(60+i*(W-90)/8)+'px;top:'+((tall?560:400)+i*53%130)+'px;animation-delay:-'+i*1.7+'s,-'+i*.9+'s');
  if(!night&&n!=='winter'){q=tall?'margin-top:120px':'';add('bug',q,'<b></b><b></b>');add('bug two',q+';animation-delay:-20s','<b></b><b></b>');}}
 /* the friend: whoever of the crew isn't out in the top bar. It strolls along the ridge, one goes and another comes */
-var frd={who:'',x:-60,to:0,dir:1,mode:'',until:0,look:'',last:0,hop:0};
+var frd={u:0,side:1,trip:0,tall:null,who:'',x:-60,to:0,dir:1,mode:'',until:0,look:'',last:0,hop:0};
 function frdNext(){var l=ALL.filter(function(k){return k!==petWho&&k!==petNextWho;}),i=l.indexOf(frd.who),W=tall?720:976;frd.who=l[(i+1)%l.length]||l[0];frd.dir=Math.random()<.5?1:-1;frd.x=frd.dir>0?-60:W+4;frd.to=W*(.25+Math.random()*.5);frd.mode='walk';}
+/* ROUND THE EDGE: from one end of the ridge it hops onto the outside of the panel, climbs up, walks along the top and
+   comes down the other side. edge(u) gives the place and the tilt after u steps; dir 1 starts on the left, -1 on the right. */
+function edge(u,dir){var X=24,Y=tall?14:18,W=tall?720:976,R=24,up=(tall?726:548)+ridgeY(dir>0?0:W)-Y-R-26,q=R*Math.PI/2,x,y,a,t;
+ if(u<up){x=0;y=Y+R+up-u;a=-90;}else if(u<up+q){t=(u-up)/R;x=R-R*Math.cos(t);y=Y+R-R*Math.sin(t);a=-90+t*180/Math.PI;}
+ else if(u<up+q+W-2*R){x=R+u-up-q;y=Y;a=0;}else if(u<up+2*q+W-2*R){t=(u-up-q-W+2*R)/R;x=W-R+R*Math.sin(t);y=Y+R-R*Math.cos(t);a=t*180/Math.PI;}
+ else{x=W;y=Y+R+u-(up+2*q+W-2*R);a=90;}
+ return dir>0?{x:X+x,y:y,a:a,end:2*up+2*q+W-2*R}:{x:X+W-x,y:y,a:-a,end:2*up+2*q+W-2*R};}
+/* where its feet are on the ridge */
+function onRidge(x){return {x:24+x+28,y:(tall?726:548)+ridgeY(x+28)+1,a:0};}
+function frdPut(p){var t=$('frd').style;t.webkitTransform=t.transform='translate3d('+(p.x-28).toFixed(1)+'px,'+(p.y-35).toFixed(1)+'px,0) rotate('+p.a.toFixed(1)+'deg)';}
 function frdHop(){var s=$('frd').firstChild;if(!frd.who||frd.mode==='sleep'||Date.now()<frd.hop)return;frd.hop=Date.now()+900;s.className='';s.offsetWidth;s.className='hop';setTimeout(function(){s.className='';},860);}
-function frdTick(){var n=Date.now(),d=Math.min(.25,(n-frd.last)/1000),W=tall?720:976,e=$('frd'),s=e.firstChild,i,c,k,f=frd;f.last=n;if(!ready||full||amb||failed||look.pet===false||look.cards==='separate')return;
- if(!f.who||f.who===petWho&&f.mode!=='leave'){if(!petWho)return;if(!f.who)frdNext();else{f.mode='leave';f.dir=f.x>W/2?1:-1;}}
- if(f.mode==='walk'||f.mode==='leave'){f.x+=f.dir*d*(f.mode==='leave'?70:CREW[f.who].sp*.8+4);
-  if(f.mode==='leave'?f.x<-62||f.x>W+6:(f.to-f.x)*f.dir<=0){if(f.mode==='leave')frdNext();else{f.mode=petNight()&&Math.random()<.75?'sleep':Math.random()<.6?'sit':'stand';f.until=n+(f.mode==='sleep'?20000:4000)+Math.random()*9000;}}}
- else if(n>f.until){if(Math.random()<.22){f.mode='leave';f.dir=f.x>W/2?1:-1;}else{f.to=30+Math.random()*(W-120);f.dir=f.to>f.x?1:-1;f.mode='walk';}}
- if(beatOn()&&(f.mode==='sit'||f.mode==='stand')){if(!s.className)s.className='bop';}else if(s.className==='bop')s.className='';
- c=f.mode==='walk'||f.mode==='leave'?Math.floor(n/170)%4:f.mode==='sleep'?6:n%4100<190?4:f.mode==='sit'?5:0;i=s.firstChild.firstChild;k='-'+c*56+'px -'+CREW[f.who].rows[petStage(f.who)]*38+'px|'+f.dir;
+function frdTick(){var n=Date.now(),d=Math.min(.25,(n-frd.last)/1000),W=tall?720:976,s=$('frd').firstChild,i,c,k,f=frd,v,p,t,a,b,still;f.last=n;if(!ready||full||amb||failed||look.pet===false||look.cards==='separate')return;
+ if(!f.who){if(!petWho)return;frdNext();f.trip=1;f.to=f.dir>0?110:W-170;}
+ if(f.tall!==tall){f.tall=tall;if(f.mode==='leap'||f.mode==='climb'||f.mode==='rest'){f.mode='stand';f.until=0;}f.x=Math.min(f.x,W-60);}
+ var out=f.mode==='leap'||f.mode==='climb'||f.mode==='rest';if(f.who===petWho&&!out&&f.mode!=='leave'){f.mode='leave';f.dir=f.x>W/2?1:-1;}
+ v=CREW[f.who].sp*.8+4;
+ if(f.mode==='walk'||f.mode==='leave'||f.mode==='toedge'){f.x+=f.dir*d*(f.mode==='leave'?70:f.mode==='toedge'?v+34:v);
+  if(f.mode==='leave'?f.x<-62||f.x>W+6:(f.to-f.x)*f.dir<=0){if(f.mode==='leave')frdNext();
+   else if(f.mode==='toedge'){f.side=f.dir>0?-1:1;f.dir=f.side;f.u=0;f.stop=Math.random()<.8;f.t=n;f.from=onRidge(f.x);f.goal=edge(0,f.side);f.in=false;f.mode='leap';}
+   else{f.mode=petNight()&&!f.trip&&Math.random()<.75?'sleep':Math.random()<.6?'sit':'stand';f.until=n+(f.mode==='sleep'?20000:f.trip?1500:4000)+Math.random()*(f.trip?1500:9000);}}}
+ else if(f.mode==='climb'){f.u+=d*(v*.7+38);p=edge(f.u,f.side);if(f.stop&&p.a===0&&f.u>p.end*(.4+.2*((f.t%100)/100))){f.stop=false;f.mode='rest';f.until=n+5000+Math.random()*6000;}
+  else if(f.u>=p.end){f.x=f.side>0?W-66:10;f.t=n;f.from=edge(p.end,f.side);f.goal=onRidge(f.x);f.in=true;f.mode='leap';}}
+ else if(f.mode==='rest'){if(n>f.until)f.mode='climb';}
+ else if(f.mode==='leap'){if(n-f.t>=520){if(f.in){f.mode='stand';f.dir=-f.side;f.until=n+1800;}else f.mode='climb';}}
+ else if(n>f.until){k=Math.random();if(f.trip||k<.3){f.trip=0;f.dir=f.x>W/2?1:-1;f.to=f.dir>0?W-66:10;f.mode='toedge';}
+  else if(k<.45){f.mode='leave';f.dir=f.x>W/2?1:-1;}else{f.to=30+Math.random()*(W-120);f.dir=f.to>f.x?1:-1;f.mode='walk';}}
+ out=f.mode==='climb'||f.mode==='rest'||f.mode==='leap'&&!f.in;flag($('frd'),'out',out);still=f.mode==='sit'||f.mode==='stand'||f.mode==='rest';
+ if(beatOn()&&still){if(!s.className)s.className='bop';}else if(s.className==='bop')s.className='';
+ c=f.mode==='leap'?1:f.mode==='sleep'?6:!still?Math.floor(n/170)%4:n%4100<190?4:f.mode==='stand'?0:5;i=s.firstChild.firstChild;k='-'+c*56+'px -'+CREW[f.who].rows[petStage(f.who)]*38+'px|'+f.dir;
  if(k!==f.look){f.look=k;i.style.backgroundPosition=k.split('|')[0];i.style.webkitTransform=i.style.transform=f.dir<0?'scaleX(-1)':'none';}
- move3d(e,Math.round(f.x),Math.round((tall?712:530)+ridgeY(f.x+28)-34));}
-setInterval(frdTick,70);
+ if(f.mode==='leap'){t=Math.min(1,(n-f.t)/520);a=f.from;b=f.goal;p={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t-20*Math.sin(Math.PI*t),a:a.a+(b.a-a.a)*t};}else p=out?edge(f.u,f.side):onRidge(f.x);frdPut(p);}
+setInterval(frdTick,50);
 /* an icon gives the pet's little hop when it is tapped, and a tap on the friend makes it hop */
 document.addEventListener('touchend',function(v){var e=v.target;while(e&&e!==stage&&!has(e,'sc')&&!has(e,'app'))e=e.parentNode;if(!e||e===stage||e===document)return;flag(e,'tapped',0);e.offsetWidth;flag(e,'tapped',1);setTimeout(function(){flag(e,'tapped',0);},450);},true);
 document.addEventListener('touchstart',function(v){var b=$('frd').getBoundingClientRect(),t=v.touches[0];if(b.width&&t&&t.clientX>b.left-8&&t.clientX<b.right+8&&t.clientY>b.top-4&&t.clientY<b.bottom+4)frdHop();},true);

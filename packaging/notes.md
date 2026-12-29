@@ -1,14 +1,12 @@
-A calmer portrait layout.
+The pet by the music player now climbs around the edge of the deck.
 
-**Changed in 1.7.1, in portrait with joined cards**
-- **More room:** wider margins, fewer lines, and clear space between your shortcuts, the mixer and the player.
-- **Open windows** are a slim row of icons.
-- **The mixer** shows four apps at a time. Tap **More** for the rest.
-- **The ridge** and the pet on it have their own strip, and no longer run into the mixer.
+**New in 1.8.0**
+- **Round the edge:** from the ridge it hops onto the outside of the panel, climbs up the side, strolls along the top and comes down the other side. It often sits on top for a while. The first climb starts soon after the deck opens, then it goes again now and then.
+- It stays in the empty margin, so it never covers a button. Tap it and it hops.
 
-Landscape is unchanged.
+This needs **Cards** set to **Joined** under **Look**.
 
-**New in 1.7.0:** the top bar's little world goes on through the whole deck, with ground, a second pet, and the same weather and seasons.
+**Also recent:** a calmer portrait layout (1.7.1), and the top bar's little world running through the whole deck (1.7.0).
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
