@@ -1,8 +1,11 @@
-A fix for the iPad going white by itself.
+The whole deck now moves like the music player.
 
-**Fixed in 1.5.3**
-- **White screen:** until you tapped the deck, an old iPad kept its screen on by starting to open a page every 15 seconds. That could leave a blank white page. The step is gone.
-- **Tap once after the deck loads:** this starts the silent clip that keeps an old iPad awake. Without a tap, the iPad follows its own Auto-Lock.
+**Changed in 1.5.4**
+- **One kind of movement:** the game layout, the big view and the popups fade over each other in place, at the same pace as the Mixer and Music tabs. Nothing shrinks away or leaves a gap first.
+- **Things travel instead of vanishing:** the match time moves between its small card and the large clock. In the big view, the cover comes out of the music player and the scene widens into place.
+- **The match time follows the beat** of the song, gently, like the cover does. Movement with the music can be switched off in the app.
+
+**Fixed:** the mixer icons no longer blink after the big view closes.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
