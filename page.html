@@ -431,8 +431,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 #air .bee{width:14px;height:10px;animation:wander 6s ease-in-out infinite alternate}#air .bee b{position:absolute;top:0;width:6px;height:9px;border-radius:70% 40% 60% 40%;background:#f3c65f;animation:flap .22s ease-in-out infinite alternate}
 #air .bee b+b{left:7px;border-radius:40% 70% 40% 60%}#air .bee.two b{background:#b9a8ee}@keyframes flap{to{transform:scaleX(.3)}}
 /* THE BEAT: #beatCss, filled in by beatSet, gives these their pace */
-#glow{left:-20px;top:530px;width:1064px;height:250px;opacity:0;transition:opacity .8s}#glow i{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.35}
-.tall #glow{top:730px;width:808px;height:310px}.lamp #glow{opacity:1}.full #glow,.amb #glow{display:none}
+.full #glow,.amb #glow{display:none}
 /* THE PC CARD */
 #pc{left:0;top:54px;width:100%;bottom:0;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
 #card.isPc #pc{opacity:1;visibility:visible;transition:opacity .22s,visibility 0s}#card.isPc #mix,#card.isPc #music,#card.isPc #tune{opacity:0;visibility:hidden}
@@ -494,10 +493,13 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .whole #paneS:after{left:20px;right:20px;top:-7px;height:1px}.whole #dock:after{left:20px;right:20px;top:-8px;height:1px}.whole #paneG:after{left:-7px;top:18px;bottom:18px;width:1px}
 .whole #paneC:after{left:-15px;top:146px;bottom:14px;width:1px}.whole.left #paneC:after{left:auto;right:-15px}.whole.tall #paneC:after{left:20px;right:20px;top:-6px;bottom:auto;width:auto;height:1px}
 .whole.big:not(.hasGame) #paneS:after,.whole.big #paneG:after,.whole.full #dock:after{display:none}
-/* ONE LIGHT behind all of it, in the colour of the song. It spreads from the cover, then drifts. See bloom(). */
-#glow,.tall #glow{left:0;top:0;width:256px;height:192px;transform:translate3d(384px,278px,0) scale(6)}.tall #glow{transform:translate3d(256px,406px,0) scale(6)}
-#glow i{opacity:1;animation:drift 26s ease-in-out infinite alternate}@keyframes drift{from{transform:translate3d(-38px,24px,0)}to{transform:translate3d(38px,-24px,0)}}
-#stage:not(.lamp) #glow i{animation:none}
+/* FLUID COLOUR behind all of it: two soft swirls of the cover's own colours turn against each other, slowly, while music plays.
+   The PC makes them, muted, see flow() in deck.py. A new song's pour out of the cover and melt over the old. See bloom(). */
+#glow{left:0;top:0;width:100%;height:100%;overflow:hidden}.fl{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+.fl i{position:absolute;width:256px;height:256px;left:176px;top:20px;background-size:100% 100%;-webkit-transform-origin:62% 44%;transform-origin:62% 44%;animation:flowA 46s linear infinite;animation-play-state:paused}.fl i+i{left:520px;top:300px;-webkit-transform-origin:36% 60%;transform-origin:36% 60%;animation:flowB 61s linear infinite;animation-play-state:paused}
+.tall .fl i{left:60px;top:120px}.tall .fl i+i{left:380px;top:560px}
+.lamp .fl i,.lamp .fl i+i{animation-play-state:running}
+@keyframes flowA{from{transform:scale(4.4) rotate(0deg)}to{transform:scale(4.4) rotate(360deg)}}@keyframes flowB{from{transform:scale(4) rotate(360deg)}to{transform:scale(4) rotate(0deg)}}
 /* ONE MOVEMENT: a change passes through every part, from where it began. See wave(). */
 @keyframes swell{0%,100%{transform:translate3d(0,0,0)}38%{transform:translate3d(0,-7px,0)}72%{transform:translate3d(0,1.5px,0)}}
 
@@ -575,7 +577,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .play.backGame #match{animation:none}.play.backGame #mStats div{animation:sink .24s ease-in both}.play.backGame #mName,.play.backGame #mBtns{animation:fadeOut .16s ease-out both}.play.backGame #mTime{animation:fadeOut .12s .3s ease-out both!important}
 .play.backGame #paneA,.play.backGame #paneS,.play.backGame #apps,.play.backGame #short,.play.backGame #paneG{animation-delay:.34s}
 #mStats div.nudge{animation:nudge .5s ease-out}
-</style><style id="islRow"></style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage"><div id="glow" class="p"><i></i></div><div id="slab" class="p pane"></div><div id="world" class="p"><div id="far"></div><div id="ridge" class="p"></div></div><div id="frd" class="p kid"><s><b><i></i></b></s></div>
+</style><style id="islRow"></style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage"><div id="glow" class="p"><div class="fl" id="fl0"><i></i><i></i></div><div class="fl" id="fl1"><i></i><i></i></div></div><div id="slab" class="p pane"></div><div id="world" class="p"><div id="far"></div><div id="ridge" class="p"></div></div><div id="frd" class="p kid"><s><b><i></i></b></s></div>
 
 <div id="top" class="p"><div id="in"><div id="base"></div><div id="sky"></div><div id="pstars"></div><div id="orb" class="p"></div><i class="cl c4"></i><i class="cl c5"></i><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><div id="dim"></div><div class="scn"><div class="soil"></div><div id="land" class="p"></div><div id="trees" class="p"></div><div id="tone" class="p"></div><div id="air" class="p"></div></div><div id="rain" class="p"></div><div id="lit1" class="p lit"></div><div id="lit2" class="p lit"></div><div id="clock" class="p"></div><div id="date" class="p"><b></b><span></span></div><div id="wx" class="p"></div><div id="scn" class="scn"><div id="prop" class="p"></div><div id="fire" class="p"></div><div id="nest" class="p"></div><div id="sail" class="p"></div><div id="kids"></div><div id="pet" class="p"><s><i></i><b id="fly"></b></s></div><div id="hull" class="p"></div><div id="say" class="p"></div></div><div id="rail" class="p"><div id="news" class="p"></div></div></div></div>
 <div id="amb" class="p"><div id="aStars" class="p"></div><div id="aClock" class="p"></div><div id="aDate" class="p"></div><div id="aWx" class="p"></div><div id="aArt" class="p"></div><div id="aSong" class="p"></div><div id="aBy" class="p"></div><div id="aLyr" class="p"><div></div></div><div id="aBar" class="p"><i></i></div><div id="aTip" class="p">Tap here to go back</div><div id="aFocus" class="p"></div></div><div id="paneA" class="p pane"></div><div id="paneS" class="p pane"></div><div id="paneC" class="p pane"></div><div id="apps" class="p"><p id="noWin" class="fade">Programs you open on the PC show here.</p></div><div id="short" class="p"></div>
@@ -912,14 +914,16 @@ function pcDraw(d){var p=$('pc'),i,e,l=[['cpu','Processor',d.cpu,'%',90],['gpu',
 var beatV='',beatN=0;
 function beatOn(){return look.beat!==false&&!!(st&&st.beat&&st.now&&st.now.playing);}
 function lampOn(){return look.beat!==false&&!!(st&&st.now&&st.now.playing);}
-var lampV='',lampK='',bloomT=0;
-function lampDraw(){var on=lampOn(),c=/rgb\((\d+),(\d+),(\d+)/.exec(lastTint||''),g=c?[+c[1],+c[2],+c[3]]:[120,130,170],m=Math.max(g[0],g[1],g[2],1),k;flag(stage,'lamp',on);g=g.map(function(x){return Math.round(60+x/m*195);}).join(',');
- k=on?g+wall:'';if(k===lampK)return;lampK=k;if(!on)return;
- if(g!==lampV){lampV=g;$('glow').firstChild.style.background='radial-gradient(ellipse closest-side,rgba('+g+',.19),rgba('+g+',.09) 55%,rgba('+g+',0))';}
- if(!amb&&!full&&ready)bloom();}
-/* a new song: its light comes out of the cover, and everything it passes moves a little */
-function bloom(){var t=$('glow').style,a=spot($('art')),x=a.x+a.w/2,y=a.y+a.h/2;clearTimeout(bloomT);t.transition='none';t.opacity=0;t.webkitTransform=t.transform='translate3d('+(x-128)+'px,'+(y-96)+'px,0) scale(.8)';$('glow').offsetWidth;
- t.transition='transform 1.7s cubic-bezier(.25,.7,.3,1),opacity .7s ease-out';t.opacity=t.webkitTransform=t.transform='';bloomT=setTimeout(function(){t.transition='';},1800);wave(x,y);setTimeout(frdHop,120);}
+var flowK='',flowAt=0,bloomT=0;
+function lampDraw(){var T=theme(),k=wall?wall+(T.light?'&light=1':''):'',old=$('fl'+flowAt),e,p=[],left=2,i;flag(stage,'lamp',lampOn());
+ $('glow').style.opacity=T.light?.7:T.bg&&look.background!=='song'||BACKS[look.background]?.45:1;if(k===flowK)return;flowK=k;
+ if(!k){old.style.transition='opacity 1.6s';old.style.opacity=0;return;}flowAt=1-flowAt;e=$('fl'+flowAt);
+ function got(){if(--left||flowK!==k)return;for(i=0;i<2;i++)e.children[i].style.backgroundImage='url("'+p[i].src+'")';bloom(e,old);}
+ for(i=0;i<2;i++){p[i]=new Image();p[i].onload=p[i].onerror=got;p[i].src=base+'art?flow='+k+'&n='+i;}}
+/* a new song: its colours pour out of the cover, and everything they pass moves a little */
+function bloom(e,old){var t=e.style,o=old.style,a=spot($('art')),x=a.x+a.w/2,y=a.y+a.h/2,W=tall?384:512,H=tall?502:374;clearTimeout(bloomT);t.transition='none';t.opacity=0;t.webkitTransform=t.transform=amb||full||!ready?'none':'translate3d('+(x-W)+'px,'+(y-H)+'px,0) scale(.16)';e.offsetWidth;
+ t.transition='transform 2.4s cubic-bezier(.22,.7,.25,1),opacity 1.3s ease-out';t.opacity=1;t.webkitTransform=t.transform='none';o.transition='opacity 2.2s ease-in-out .3s';o.opacity=0;
+ bloomT=setTimeout(function(){t.transition='';old.children[0].style.backgroundImage=old.children[1].style.backgroundImage='';},2700);if(amb||full||!ready)return;wave(x,y);setTimeout(frdHop,120);}
 var waveT=0,waving=[];
 function waveEnd(){clearTimeout(waveT);waving.forEach(function(e){e.style.webkitAnimation=e.style.animation='';});waving=[];}
 function wave(x,y){waveEnd();if(!ready||full||amb||failed||fx.indexOf('Big')>=0)return;
@@ -1411,7 +1415,7 @@ function tint(img){try{var c=document.createElement('canvas');c.width=c.height=8
  r/=n;gr/=n;b/=n;var k=50/Math.max(30,0.3*r+0.59*gr+0.11*b);if(k>1)k=1;
 
  var id=artId,p=new Image();p.onload=p.onerror=function(v){if(artId!==id)return;wall=v.type==='load'?id:'';setTint(col);if(st)lampDraw();};
- var col=('rgb('+Math.round(r*k)+','+Math.round(gr*k)+','+Math.round(b*k)+')');p.src=base+'art?wall='+id;}catch(e){}}
+ var mid=(r+gr+b)/3;r=mid+(r-mid)*.55;gr=mid+(gr-mid)*.55;b=mid+(b-mid)*.55;var col=('rgb('+Math.round(r*k)+','+Math.round(gr*k)+','+Math.round(b*k)+')');p.src=base+'art?wall='+id;}catch(e){}}
 function drawNow(){
  var n=st.now;
  words($('title'),n?n.title:'Nothing playing');words($('artist'),n?n.artist:'Pick a song from YouTube Music');

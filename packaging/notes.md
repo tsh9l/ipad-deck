@@ -1,14 +1,13 @@
-When a game opens, the banner becomes a playground for your pet.
+Softer colours from your music, and they flow.
 
-**New in 1.9.0**
-- **The playground:** the banner fills the whole game side, with the sky, weather and time of day of the top bar. The match time floats in the sky, and your stats are three floating islands.
-- **Your pet lives in it:** it jumps from island to island, naps on them and runs through the grass. Tap an island or the grass to send it there.
-- **It follows a League of Legends match:** it cheers for kills with fireworks, celebrates levels, assists and every 50 minions, and lies down when you die until you're back.
-- **Getting there and back:** the banner unrolls, the land rides down with it, and the islands pop up. When you switch back or the game ends, the pet leaps down and it all rolls up into the top bar.
+**Changed in 1.9.1**
+- **Calmer:** the deck takes its colours from the song's cover, but no longer makes them stronger. Loud covers are toned down, and quiet ones stay as they are.
+- **Fluid:** instead of one flat colour, all the colours of the cover drift and mix slowly behind the deck, like ink in water. They rest when the music is paused.
+- **From the cover:** when the song changes, the new colours pour out of the cover and melt over the old ones.
 
-Other games get the playground too, without the stats.
+To keep the colours still, turn off **Move with the music** in the app.
 
-**Changed in 1.8.2:** the Mute mic button really mutes your microphone in Windows.
+**New in 1.9.0:** when a game opens, the banner becomes a playground for your pet, with your stats as floating islands.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 

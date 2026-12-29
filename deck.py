@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.9.0"
+VERSION = "1.9.1"
 KEY_LOCK = Lock()
 
 
@@ -1208,6 +1208,59 @@ class Weather(threading.Thread):
 WALLS = {}
 
 
+def calm(image, most):
+    """Keeps a cover's colours but not their shout: 'most' is how far a colour may be from grey."""
+    from PIL import ImageChops, ImageEnhance
+    r, g, b = image.split()
+    spread = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b), ImageChops.darker(ImageChops.darker(r, g), b))
+    counts, seen, strong = spread.histogram(), 0, 0
+    for strong, n in enumerate(counts):  # what the strongest tenth starts at
+        seen += n
+        if seen > 0.9 * image.width * image.height:
+            break
+    return ImageEnhance.Color(image).enhance(min(1, most / max(1, strong)))
+
+
+def flow(art, n, light):
+    """One of two soft, stirred discs of the cover's colours, the second upside down. The iPad only has to turn them."""
+    key = "%s %d %d" % (hashlib.md5(art).hexdigest(), n, light)
+    if key not in WALLS:
+        import io
+        from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageStat
+        image = Image.open(io.BytesIO(art)).convert("RGB")
+        side = min(image.size)
+        left, top = (image.width - side) // 2, (image.height - side) // 2
+        image = image.crop((left, top, left + side, top + side)).resize((64, 64), Image.Resampling.BOX)
+        r, g, b = image.split()  # dark yellow looks like mud, so it leans to amber
+        yellow = ImageChops.subtract(ImageChops.darker(r, g), b)
+        image = Image.merge("RGB", (r, ImageChops.subtract(g, yellow.point(lambda v: int(v * 0.34))), b))
+        if n:
+            image = image.transpose(Image.Transpose.ROTATE_180)
+        size = 256
+        image = image.filter(ImageFilter.GaussianBlur(3)).resize((size, size), Image.Resampling.BICUBIC)
+        stirred = image.copy()
+        for ring in range(12):  # each ring is turned a little further than the one around it
+            r = size // 2 * (12 - ring) // 12
+            mask = Image.new("L", (size, size), 0)
+            ImageDraw.Draw(mask).ellipse((size // 2 - r, size // 2 - r, size // 2 + r, size // 2 + r), fill=255)
+            stirred.paste(image.rotate((ring + 1) * (17 if n else -15), Image.Resampling.BICUBIC), (0, 0), mask.filter(ImageFilter.GaussianBlur(7)))
+        image = stirred.filter(ImageFilter.GaussianBlur(9))
+        if light:
+            image = calm(Image.blend(image, Image.new("RGB", image.size, "#ffffff"), 0.5), 74)
+        else:
+            mean = ImageStat.Stat(image.convert("L")).mean[0]
+            image = calm(ImageEnhance.Brightness(image).enhance(min(1.5, 68 / max(1, mean))), 72)
+        fade = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(fade).ellipse((46, 46, size - 46, size - 46), fill=225)
+        image.putalpha(fade.filter(ImageFilter.GaussianBlur(20)))
+        out = io.BytesIO()
+        image.save(out, "PNG")
+        if len(WALLS) > 14:
+            WALLS.clear()
+        WALLS[key] = out.getvalue()
+    return WALLS[key]
+
+
 def wallpaper(art):
     """The cover as a soft, dark wallpaper. Blurred here, since that's too much work for an old iPad."""
     key = hashlib.md5(art).hexdigest()
@@ -1219,13 +1272,14 @@ def wallpaper(art):
         left, top = (image.width - side) // 2, (image.height - side) // 2
         image = image.crop((left, top, left + side, top + side)).resize((24, 24), Image.Resampling.BOX)
         image = image.filter(ImageFilter.GaussianBlur(2.2)).resize((384, 384), Image.Resampling.BICUBIC)
-        image = ImageEnhance.Color(image.filter(ImageFilter.GaussianBlur(14))).enhance(1.35)
+        image = image.filter(ImageFilter.GaussianBlur(14))
         light = ImageStat.Stat(image.convert("L"))
         bright = max(light.mean[0], light.extrema[0][1] * 0.6)
         image = ImageEnhance.Brightness(image).enhance(min(1, 52 / max(1, bright)))
+        image = calm(image, 52)
         out = io.BytesIO()
         image.save(out, "JPEG", quality=90)
-        if len(WALLS) > 8:
+        if len(WALLS) > 14:
             WALLS.clear()
         WALLS[key] = out.getvalue()
     return WALLS[key]
@@ -2067,6 +2121,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "pic":
                 data, kind = get_picture(q["u"])
                 self.reply(200, data, kind, "max-age=86400")
+            elif path == "art" and NOW.art and "flow" in q:
+                self.reply(200, flow(NOW.art, q.get("n") == "1", "light" in q), "image/png")
             elif path == "art" and NOW.art and "wall" in q:
                 self.reply(200, wallpaper(NOW.art), "image/jpeg")
             elif path == "art" and NOW.art:
