@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.5.2"
+VERSION = "1.5.3"
 KEY_LOCK = Lock()
 
 
@@ -633,6 +633,8 @@ class Devices:
         device = self.known.get(self.mark(secret)) if secret else None
         if not device:
             return False
+        if time.time() - device["seen"] > 40:  # for the log: when it went quiet, and when it came back
+            print(time.strftime("%H:%M:%S"), device["name"], "connected. Last here", time.strftime("%d %b %H:%M:%S", time.localtime(device["seen"])))
         device["seen"] = int(time.time())
         if time.time() - self.saved_at > 3600:
             with self.lock:
@@ -2099,7 +2101,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "peace":
                 PEACE.choose(q["n"]) if q.get("n") else PEACE.show()
             elif path == "awake":  # how the iPad is being kept awake, for the log
-                print("iPad screen:", re.sub(r"[^\w .:;,()/-]", "", q.get("s", ""))[:200])
+                print(time.strftime("%H:%M:%S"), "iPad screen:", re.sub(r"[^\w .:;,()/-]", "", q.get("s", ""))[:200])
             elif path == "volume":
                 AUDIO.call(AUDIO.change, q["id"], max(0.0, min(1.0, float(q["v"]))), None)
             elif path == "mute":

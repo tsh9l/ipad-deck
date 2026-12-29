@@ -1274,8 +1274,8 @@ function listen(){call('GET','state'+(st&&st.tag?'?since='+st.tag:''),function(e
  try{drawWindows();drawNow();drawVol();drawMixer();drawEq();notesState();musicState();wxState();newsState();beatDraw();gameState();}catch(e){}
  setTimeout(listen,d.tag?0:1000);});}
 /* KEEPING THE iPAD AWAKE while the PC is on. A silent clip plays in a corner: iOS doesn't
-   lock during video. Safari only starts it after a tap, so until then the older trick helps:
-   starting to open a page and stopping resets Auto-Lock. With the PC off both stop. */
+   lock during video. Safari only starts it after a tap, so until then the pet asks for one. With the PC off it stops.
+   Never open an address to reset Auto-Lock, the usual trick: on the iPad 2 it ended in a blank white page. */
 var oldPad=/iPad.*OS [5-9]_/.test(navigator.userAgent),clip=null,clipSaid='',clipHint=0;
 function clipLog(s){if(s!==clipSaid){clipSaid=s;call('POST','awake?s='+encodeURIComponent(s+(window.navigator.standalone?' (home screen)':'')));}}
 function clipPlay(){if(!oldPad||failed||!st||!st.awake)return;
@@ -1290,10 +1290,7 @@ function awake(){if(!oldPad)return;if(failed||!st||!st.awake){if(clip&&!clip.pau
  if(clip&&clip.paused)clip.play();
  if(clip&&!clip.paused&&clip.currentTime>0)return;
  if(!full&&Date.now()-clipHint>20000){clipHint=Date.now();petSay('Tap once to keep me awake',5000);}
- if(Date.now()-lastTouch<10000)return;clipLog('page trick');
- var x=new XMLHttpRequest();x.open('GET',base+'awake',true);x.timeout=3000;x.onload=function(){if(x.status!==204||failed)return;
- location.href=base+'awake';
- setTimeout(function(){window.stop();setTimeout(function(){if(videoOn){run++;frame(0,run);}},60);},0);};x.send();}
+ clipLog('waiting for a tap');}
 document.addEventListener('touchstart',function(){lastTouch=Date.now();},true);
 document.addEventListener('touchend',clipPlay,true);
 /* dimming at night, an option: any touch brings it back for a minute */

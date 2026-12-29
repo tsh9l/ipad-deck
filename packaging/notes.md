@@ -1,11 +1,8 @@
-The game and deck switch moves off the news bar and onto the deck.
+A fix for the iPad going white by itself.
 
-**Changed in 1.5.2**
-- **Game and deck switch:** it's bigger, and sits in the corner of the deck itself, in the same place in both layouts. In the normal deck, the match time shows beside it.
-- **Keeping the iPad awake:** the iPad now checks that the PC is answering before the step that keeps its screen on. Without an answer, that step could leave a blank white page.
-
-**New in 1.5.1**
-- **Smooth changes:** the game layout and the big view come in piece by piece instead of snapping in.
+**Fixed in 1.5.3**
+- **White screen:** until you tapped the deck, an old iPad kept its screen on by starting to open a page every 15 seconds. That could leave a blank white page. The step is gone.
+- **Tap once after the deck loads:** this starts the silent clip that keeps an old iPad awake. Without a tap, the iPad follows its own Auto-Lock.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
