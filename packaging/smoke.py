@@ -183,7 +183,7 @@ print("microphone: before %s, pressed %s" % (was, pressed))
 print("::notice::Microphone: before %s, pressed %s" % (was, pressed))
 check("microphone button", pressed == "No microphone found on the PC" if was is None else pressed is (not was) and mic() is was, str((was, pressed, state.get("mixError"))))
 text = log.read_text("utf-8", "replace")
-check("news", json.loads(get("news"))["items"] or "Too Many Requests" in text)  # Google limits busy build machines
+check("news", json.loads(get("news"))["items"] or "Google News wants a break" in text or "Too Many Requests" in text)  # Google limits busy build machines
 check("nothing missing", not re.search(r"No module|ModuleNotFound|ImportError|cannot import|DLL load|No tray|No app window|can't be listed|can't be heard|PC readings|Games:|Window looks|taskbar can't be read|flashes are off", text))
 print(re.sub(r"(:8765/)\w+", r"\1***", text))
 print("::notice::Log: " + re.sub(r"https?://\S+", "", text)[-900:].replace("\n", "%0A"))
