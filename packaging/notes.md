@@ -1,13 +1,13 @@
-Softer colours from your music, and they flow.
+The whole deck is one picture now.
 
-**Changed in 1.9.1**
-- **Calmer:** the deck takes its colours from the song's cover, but no longer makes them stronger. Loud covers are toned down, and quiet ones stay as they are.
-- **Fluid:** instead of one flat colour, all the colours of the cover drift and mix slowly behind the deck, like ink in water. They rest when the music is paused.
-- **From the cover:** when the song changes, the new colours pour out of the cover and melt over the old ones.
+**Changed in 1.9.2**
+- **No more separate blocks:** the sky and hills of the top bar melt into the deck below, and the colours of your song flow through the sky, the middle and the ground alike.
+- **On its side (landscape):** the scene runs across the full width instead of stopping halfway.
+- **In a game:** the playground melts into the mixer beside it, without a hard edge.
 
-To keep the colours still, turn off **Move with the music** in the app.
+This is for joined cards, the standard look. With separate cards the top bar stays as it was.
 
-**New in 1.9.0:** when a game opens, the banner becomes a playground for your pet, with your stats as floating islands.
+**New in 1.9.1:** calmer colours taken from the cover, which drift and mix slowly behind the deck.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
