@@ -15,7 +15,7 @@ Turn an old iPad into a control panel for your Windows PC. It was made for an iP
 - **Player:** the current song and its position, with video in a card or full screen.
 - **Top bar:** time, weather, scrolling news, and a pet that grows up, raises a family and does something different each day.
 
-It has landscape and portrait layouts, and changes on the PC show on the iPad right away.
+It has landscape and portrait layouts, and changes on the PC show on the iPad right away. One small world runs behind all of it, with the real weather, season and time of day.
 
 | Notifications | Equalizer |
 |---|---|

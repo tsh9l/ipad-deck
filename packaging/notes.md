@@ -1,9 +1,12 @@
-The deck is now one piece instead of separate cards.
+The little world in the top bar now goes on through the whole deck. The top bar itself is unchanged.
 
-**New in 1.6.0**
-- **One panel:** the scene, your apps, the shortcuts, the mixer and the player sit on one surface, with thin lines between them. To go back to separate cards, open **Look** in the app and set **Cards** to **Separate**.
-- **One light:** when the song changes, its colour spreads from the cover across the whole deck, then drifts slowly while the music plays. It doesn't flash.
-- **One movement:** a new song, or a switch between game and deck, passes through the rest of the deck as a small, soft wave from where it began.
+**New in 1.7.0**
+- **The ground:** a soft ridge with trees, grass and flowers runs along the music player. It follows the season, the weather and the time of day, like the top bar.
+- **A friend down there:** one of the other pets strolls along the ridge. It bops to your music, sleeps at night, and hops when you tap it or the pet in the top bar. Now and then it leaves and another one comes.
+- **The same air:** butterflies, fireflies, petals, leaves, snow or rain pass behind the whole deck, not just the top bar.
+- **Icons hop** a little when you tap them, like the pets.
+
+The ground, the friend and the air need **Cards** set to **Joined** under **Look**.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
