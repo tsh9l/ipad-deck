@@ -1,12 +1,14 @@
-The Mute mic button now really mutes your microphone.
+When a game opens, the banner becomes a playground for your pet.
 
-**Changed in 1.8.2**
-- **Mute mic:** it mutes your microphone in Windows, so it works in every app and game, with nothing to set up. While you're muted, the button is red and says **Mic is off**. If you have several microphones, it mutes them all, and brings back only the ones it muted.
-- Before, it only pressed Ctrl+Shift+F9 for Discord, and did nothing unless Discord was set to use those keys. Your button changes over by itself. For the old way, add **Discord mute** under **Shortcuts**.
+**New in 1.9.0**
+- **The playground:** the banner fills the whole game side, with the sky, weather and time of day of the top bar. The match time floats in the sky, and your stats are three floating islands.
+- **Your pet lives in it:** it jumps from island to island, naps on them and runs through the grass. Tap an island or the grass to send it there.
+- **It follows a League of Legends match:** it cheers for kills with fireworks, celebrates levels, assists and every 50 minions, and lies down when you die until you're back.
+- **Getting there and back:** the banner unrolls, the land rides down with it, and the islands pop up. When you switch back or the game ends, the pet leaps down and it all rolls up into the top bar.
 
-If you quit iPad Deck while muted, the microphone stays muted. Unmute it on the deck first, or in Windows under **Settings > System > Sound**.
+Other games get the playground too, without the stats.
 
-**Fixed in 1.8.1:** the deck no longer freezes on old information after the iPad wakes from sleep.
+**Changed in 1.8.2:** the Mute mic button really mutes your microphone in Windows.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
