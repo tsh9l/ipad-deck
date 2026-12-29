@@ -5,7 +5,7 @@
   },
   "pages": {
     "Shortcuts": [
-      {"label": "Mute mic", "icon": "mic", "keys": "ctrl+shift+f9"},
+      {"label": "Mute mic", "icon": "mic", "card": "mic"},
       {"label": "Screenshot", "icon": "camera", "keys": "win+shift+s"},
       {"label": "Tasks", "icon": "chart", "keys": "ctrl+shift+esc"},
       {"label": "Downloads", "icon": "download", "open": "%USERPROFILE%\\Downloads"},

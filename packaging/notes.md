@@ -1,11 +1,12 @@
-A fix for the deck freezing on old information.
+The Mute mic button now really mutes your microphone.
 
-**Fixed in 1.8.1**
-- **Stuck updates:** if one update got lost, for example as the iPad woke from sleep, the deck never asked again. It stayed on the last thing it knew, such as a match that was long over, while its clocks kept running. It now notices within about 15 seconds and starts again by itself, and right away after sleep.
-- **Match clock:** it no longer shifts by a second as scores come in.
-- The log now notes when a game opens and closes, and whether its score could be read.
+**Changed in 1.8.2**
+- **Mute mic:** it mutes your microphone in Windows, so it works in every app and game, with nothing to set up. While you're muted, the button is red and says **Mic is off**. If you have several microphones, it mutes them all, and brings back only the ones it muted.
+- Before, it only pressed Ctrl+Shift+F9 for Discord, and did nothing unless Discord was set to use those keys. Your button changes over by itself. For the old way, add **Discord mute** under **Shortcuts**.
 
-**New in 1.8.0:** the pet by the music player climbs around the edge of the deck.
+If you quit iPad Deck while muted, the microphone stays muted. Unmute it on the deck first, or in Windows under **Settings > System > Sound**.
+
+**Fixed in 1.8.1:** the deck no longer freezes on old information after the iPad wakes from sleep.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 

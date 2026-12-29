@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.8.1"
+VERSION = "1.8.2"
 KEY_LOCK = Lock()
 
 
@@ -100,6 +100,7 @@ class ComWorker(threading.Thread):
         self.jobs, self.error, self.ready = queue.Queue(), None, threading.Event()
         self.paths, self.cache, self.cache_time = {}, None, 0
         self.groups, self.groups_time, self.speaker, self.speaker_time = {}, 0, None, 0
+        self.inputs, self.inputs_time, self.silenced = {}, 0, set()
         self.start()
 
     def run(self):
@@ -166,16 +167,56 @@ class ComWorker(threading.Thread):
             self.speaker_time = time.time()
         return self.speaker
 
+    def mics(self):
+        """Every microphone that is plugged in, by its id. Apps may each use a different one."""
+        if time.time() - self.inputs_time > 2:
+            from pycaw.api.endpointvolume import IAudioEndpointVolume as Volume
+            found, devices = {}, self.util.GetDeviceEnumerator().EnumAudioEndpoints(1, 1)
+            for i in range(devices.GetCount()):
+                try:
+                    device = devices.Item(i)
+                    found[device.GetId()] = device.Activate(Volume._iid_, self.com.CLSCTX_ALL, None).QueryInterface(Volume)
+                except Exception:
+                    continue
+            self.inputs, self.inputs_time = found, time.time()
+        return self.inputs
+
+    def mic_off(self):
+        """True if every microphone is muted, False if one is live, None if there is none."""
+        try:
+            mics = self.mics()
+            return all(bool(m.GetMute()) for m in mics.values()) if mics else None
+        except Exception:
+            self.inputs_time = 0
+            return None
+
+    def mic(self):
+        """Mutes all microphones, or brings back the ones it muted. Ones you muted yourself stay muted."""
+        self.cache, self.inputs_time = None, 0
+        mics = self.mics()
+        if not mics:
+            raise ValueError("No microphone found on the PC")
+        if self.mic_off():
+            back = [k for k in mics if k in self.silenced] or list(mics)
+            for k in back:
+                mics[k].SetMute(False, None)
+            self.silenced = set()
+        else:
+            self.silenced = {k for k, m in mics.items() if not m.GetMute()}
+            for k in self.silenced:
+                mics[k].SetMute(True, None)
+        print(time.strftime("%H:%M:%S"), "Microphone", "muted" if self.mic_off() else "live", "(%d)" % len(mics))
+
     def snapshot(self):
         if self.cache and time.time() - self.cache_time < 0.5:
             return self.cache
         try:
             master = self.master()
             result = {"master": {"v": round(master.GetMasterVolumeLevelScalar(), 3),
-                                 "m": bool(master.GetMute())}, "apps": []}
+                                 "m": bool(master.GetMute())}, "apps": [], "mic": self.mic_off()}
         except Exception:
             self.speaker = None
-            return {"master": None, "apps": []}
+            return {"master": None, "apps": [], "mic": self.mic_off()}
         self.groups, self.groups_time = self.sessions(), time.time()
         for key, (name, group) in self.groups.items():
             volumes = [s.SimpleAudioVolume for s in group]
@@ -564,7 +605,9 @@ def launch_app(button):
 
 
 def act(button):
-    if "app" in button:
+    if button.get("card") == "mic":
+        AUDIO.call(AUDIO.mic)
+    elif "app" in button:
         launch_app(button)
     elif "keys" in button:
         press(button["keys"])
@@ -580,6 +623,9 @@ def load_config():
     for name, buttons in config["pages"].items():
         for b in buttons:
             where = "%s, button '%s'" % (name, b.get("label", "?"))
+            if b.get("label") == "Mute mic" and b.get("keys") == "ctrl+shift+f9":  # before 1.8.2 it only pressed keys
+                del b["keys"]
+                b["card"] = "mic"
             if "keys" in b:
                 try:
                     parse_combo(b["keys"])
@@ -1636,7 +1682,7 @@ def clean_buttons(buttons):
         kept["label"] = " ".join(kept.get("label", "").split())[:24]
         if not kept["label"]:
             raise ValueError("Every shortcut needs a name")
-        if kept.get("card") != "focus" and not any(k in kept for k in ("keys", "open", "app", "run")):
+        if kept.get("card") not in ("focus", "mic") and not any(k in kept for k in ("keys", "open", "app", "run")):
             raise ValueError("%s has nothing to do yet" % kept["label"])
         if "keys" in kept:
             parse_combo(kept["keys"])

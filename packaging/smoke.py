@@ -166,6 +166,22 @@ check("clip", get("awake.mp4")[4:8] == b"ftyp")
 time.sleep(12)
 state = json.loads(get("state"))
 check("state", {"windows", "notes", "badges", "mix", "peace", "news"} <= set(state), str(sorted(state)))
+# The microphone button. A build machine may have no microphone, and then it has to say so.
+def mic():
+    config = json.loads(get("config"))
+    try:
+        get("press?p=Shortcuts&i=0&v=" + config["version"], {})
+        time.sleep(1.5)
+        return (json.loads(get("state"))["mix"] or {}).get("mic")
+    except urllib.error.HTTPError as e:
+        return json.loads(e.read())["error"]
+
+
+was = (state["mix"] or {}).get("mic")
+pressed = mic()
+print("microphone: before %s, pressed %s" % (was, pressed))
+print("::notice::Microphone: before %s, pressed %s" % (was, pressed))
+check("microphone button", pressed == "No microphone found on the PC" if was is None else pressed is (not was) and mic() is was, str((was, pressed, state.get("mixError"))))
 text = log.read_text("utf-8", "replace")
 check("news", json.loads(get("news"))["items"] or "Too Many Requests" in text)  # Google limits busy build machines
 check("nothing missing", not re.search(r"No module|ModuleNotFound|ImportError|cannot import|DLL load|No tray|No app window|can't be listed|can't be heard|PC readings|Games:|Window looks|taskbar can't be read|flashes are off", text))

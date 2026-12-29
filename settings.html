@@ -118,11 +118,12 @@ function pic(b,cls=''){const p=el('span',{class:'pic '+cls});
  else if(b.app&&!b.icon){p.classList.add('app');const i=el('img',{alt:'',loading:'lazy',src:'/icon?k=app&n='+encodeURIComponent(b.app)});i.onerror=()=>{p.classList.remove('app');p.textContent=(b.label||b.app).charAt(0);};p.append(i);}
  else p.textContent=b.icon||(b.label||'?').charAt(0);
  return p;}
-function does(b){return b.card==='focus'?'Opens the focus timer':b.card==='eq'?'Opens the equalizer card':b.background?'Opens YouTube Music and its card':b.keys?'Presses '+b.keys.split('+').map(k=>k.length>1?k[0].toUpperCase()+k.slice(1):k.toUpperCase()).join(' + '):b.app?'Opens '+b.app:b.open?'Opens '+b.open.replace(/^shell:AppsFolder\\/,''):'Runs a command';}
+function does(b){return b.card==='focus'?'Opens the focus timer':b.card==='mic'?'Mutes your microphone in every app':b.card==='eq'?'Opens the equalizer card':b.background?'Opens YouTube Music and its card':b.keys?'Presses '+b.keys.split('+').map(k=>k.length>1?k[0].toUpperCase()+k.slice(1):k.toUpperCase()).join(' + '):b.app?'Opens '+b.app:b.open?'Opens '+b.open.replace(/^shell:AppsFolder\\/,''):'Runs a command';}
 
 /* shortcuts */
 const READY=[
- {label:'Mute mic',icon:'mic',keys:'ctrl+shift+f9',note:'Set the same keys in Discord or your call app'},
+ {label:'Mute mic',icon:'mic',card:'mic',note:'Your microphone in Windows, so in every app'},
+ {label:'Discord mute',icon:'mic',keys:'ctrl+shift+f9',note:'Set the same keys in Discord'},
  {label:'Deafen',icon:'headphones',keys:'ctrl+shift+f10',note:'Set the same keys in Discord'},
  {label:'Screenshot',icon:'camera',keys:'win+shift+s'},{label:'Desktop',icon:'desktop',keys:'win+d'},{label:'Files',icon:'folder',keys:'win+e'},
  {label:'Downloads',icon:'download',open:'%USERPROFILE%\\Downloads'},{label:'Tasks',icon:'chart',keys:'ctrl+shift+esc'},
