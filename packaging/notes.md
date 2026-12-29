@@ -1,12 +1,11 @@
-The pet by the music player now climbs around the edge of the deck.
+A fix for the deck freezing on old information.
 
-**New in 1.8.0**
-- **Round the edge:** from the ridge it hops onto the outside of the panel, climbs up the side, strolls along the top and comes down the other side. It often sits on top for a while. The first climb starts soon after the deck opens, then it goes again now and then.
-- It stays in the empty margin, so it never covers a button. Tap it and it hops.
+**Fixed in 1.8.1**
+- **Stuck updates:** if one update got lost, for example as the iPad woke from sleep, the deck never asked again. It stayed on the last thing it knew, such as a match that was long over, while its clocks kept running. It now notices within about 15 seconds and starts again by itself, and right away after sleep.
+- **Match clock:** it no longer shifts by a second as scores come in.
+- The log now notes when a game opens and closes, and whether its score could be read.
 
-This needs **Cards** set to **Joined** under **Look**.
-
-**Also recent:** a calmer portrait layout (1.7.1), and the top bar's little world running through the whole deck (1.7.0).
+**New in 1.8.0:** the pet by the music player climbs around the edge of the deck.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 

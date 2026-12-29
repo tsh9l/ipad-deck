@@ -346,7 +346,7 @@ class Games(threading.Thread):
         self.start()
 
     def run(self):
-        seen, missed = {}, 0
+        seen, missed, said = {}, 0, None
         while True:
             try:
                 setting = self.config().get("game") or {}
@@ -359,12 +359,19 @@ class Games(threading.Thread):
                     now = {"name": game["name"][:40], "id": game["id"], "since": since}
                     if game["n"] == "league of legends":
                         match = self.league()
+                        if match and self.now and self.now["id"] == game["id"] and abs(match["since"] - self.now["since"]) < 3:
+                            match["since"] = self.now["since"]  # rounding, not a new time
                         now.update(match or {k: v for k, v in (self.now or {}).items() if k in ("since", "match") and self.now["id"] == game["id"]})
                     self.now = now
+                    say = (game["id"], "match" in now)
+                    if say != said:  # for the log
+                        said = say
+                        print(time.strftime("%H:%M:%S"), "Game open:", now["name"], "with score" if say[1] else "without score")
                 elif self.now:
                     missed += 1
                     if missed > 2:  # a game can lose its window for a moment while it changes mode
-                        self.now, seen = None, {}
+                        self.now, seen, said = None, {}, None
+                        print(time.strftime("%H:%M:%S"), "Game closed")
             except Exception as e:
                 print("Games:", type(e).__name__, e)
                 time.sleep(10)

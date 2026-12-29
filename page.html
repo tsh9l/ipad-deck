@@ -698,7 +698,7 @@ function untoast(){var e=$('toast');e.style.opacity=0;clearTimeout(toastTimer);t
 function call(method,path,done){var x=new XMLHttpRequest();if(/preview/.test(location.search)&&method!=='GET')return;x.open(method,base+path,true);x.timeout=12000;
  x.onload=function(){var d={};if(x.status===401){location.replace('/');return;}try{d=JSON.parse(x.responseText);}catch(e){}if(done)done(x.status===200?null:(d.error||'Error '+x.status),d);};
  x.onabort=function(){if(done)done('abort');};
- x.onerror=x.ontimeout=function(){if(done)done("Can't reach the PC. Is the deck running?");};x.send();}
+ x.onerror=x.ontimeout=function(){if(done)done("Can't reach the PC. Is the deck running?");};x.send();return x;}
 function post(path){call('POST',path,function(err){if(err&&err!=='abort')toast(err);});}
 function tap(e,fn){var t=0;
  function go(){e.className+=' on';setTimeout(function(){e.className=e.className.replace(/ on\b/g,'');},140);fn();}
@@ -1379,19 +1379,26 @@ function refresh(){if(asking)return;asking=true;var bs=[$('again'),$('offBtn')],
  function end(ok){if(!asking)return;setTimeout(function(){if(ok){location.reload();return;}asking=false;flag(bs[0],'busy',0);flag(bs[1],'busy',0);
   $('offMore').textContent='Still no answer. Check that the PC is on and iPad Deck is running.';if(!failed)toast("Can't reach the PC. Is the deck running?");},Math.max(0,700-(Date.now()-t)));}
  var x=new XMLHttpRequest();x.open('GET',base+'state?r='+t,true);x.timeout=5000;x.onload=function(){end(x.status===200||x.status===401);};x.onerror=x.ontimeout=function(){end(false);};x.send();}
-function listen(){call('GET','state'+(st&&st.tag?'?since='+st.tag:''),function(err,d){
- if(err==='abort'){setTimeout(listen,50);return;}
+/* One request follows another. If one is lost, as can happen while the iPad sleeps, nothing would ever ask again and the deck
+   would go on showing old news with its clocks running. So watch() starts a new chain, and lisN makes the old one stop. */
+var lisN=0,lisX=null,lisAt=0,lost=0,watchAt=Date.now();
+function watch(){var n=Date.now(),slept=n-watchAt>8000,stuck=n-lisAt>16000,x=lisX;watchAt=n;if(!lisN||!slept&&!stuck)return;
+ lisN++;try{if(x)x.abort();}catch(e){}if(st)st.tag='';if(stuck&&!slept){lost++;post('awake?s='+encodeURIComponent('updates had stopped, started again'));if(lost>2){lost=0;refresh();}}listen();}
+setInterval(watch,2000);
+function listen(){var me=++lisN;function again(ms){setTimeout(function(){if(me===lisN)listen();},ms);}lisAt=Date.now();
+ lisX=call('GET','state'+(st&&st.tag?'?since='+st.tag:''),function(err,d){
+ if(me!==lisN)return;if(err==='abort'){again(50);return;}if(!err&&!(d&&d.design))err='The PC sent half an answer. Trying again.';
  if(err){if(!failed){failed=true;failedAt=Date.now();toast(err);}
   if(st)st.tag='';if(Date.now()-failedAt>8000){videoOn=false;hideVideo();$('off').style.display='block';}
-  setTimeout(listen,1000);return;}
+  again(1000);return;}lost=0;
  if(failed){failed=false;untoast();$('off').style.display='none';if(Date.now()-failedAt>8000)known={},conf=null,noteVer=newsVer='';}
- if(design&&design!==d.design){location.reload();return;}design=d.design;
+ if(design&&design!==d.design){location.reload();again(5000);return;}design=d.design;
  if(d.now&&st&&st.now&&Date.now()<playHold)d.now.playing=st.now.playing;
  if(d.now&&st&&st.now&&Date.now()<seekHold&&d.now.title===st.now.title)d.now.pos=st.now.pos+(st.now.playing?(Date.now()-nowAt)/1000:0);
  st=d;stAt=Date.now();
  if(!conf||conf.version!==d.version)call('GET','config',function(e,c){if(e)toast(e);else{conf=c;lookSet();if(side!=='mix')setSide(side);build();shortBadges();ready=true;classes();}});
  try{drawWindows();drawNow();drawVol();drawMixer();drawEq();notesState();musicState();wxState();newsState();beatDraw();gameState();}catch(e){}
- setTimeout(listen,d.tag?0:1000);});}
+ again(d.tag?0:1000);});}
 /* KEEPING THE iPAD AWAKE while the PC is on. A silent clip plays in a corner: iOS doesn't
    lock during video. Safari only starts it after a tap, so until then the pet asks for one. With the PC off it stops.
    Never open an address to reset Auto-Lock, the usual trick: on the iPad 2 it ended in a blank white page. */
