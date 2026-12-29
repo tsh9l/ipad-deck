@@ -198,6 +198,7 @@ function looks(s){const l=look(),all=themes(),now=all.find(t=>t.id===(l.theme||'
  s.replaceChildren(el('h1',{},'Look'),el('p',{class:'hint'},'Changes show on the iPad right away.'),el('h2',{},'Theme'),g,
  el('h2',{},'Layout'),el('div',{class:'box'},
   seg('Mixer and music card','Landscape only. In portrait it stays below the shortcuts',[['right','Right'],['left','Left']],l.side||'right',v=>{setLook('side',v);looks(s);}),
+  seg('Cards','Joined makes the deck one panel',[['joined','Joined'],['separate','Separate']],l.cards||'joined',v=>{setLook('cards',v);looks(s);}),
   seg('Shortcuts','Large takes the space of the open windows row',[['normal','Normal'],['large','Large']],l.shortcuts||'normal',v=>{setLook('shortcuts',v);looks(s);}),
   toggle('Move with the music','The pets bop on the beat, and the player has a soft light in the colour of the song',l.beat!==false,v=>setLook('beat',v)),
   toggle('Lyrics in the big view','Looks up the song’s title and artist on lrclib.net, a free library. Not every song is there',l.lyrics!==false,v=>setLook('lyrics',v)),
@@ -240,7 +241,7 @@ function alerts(s){const n=C.notifications||(C.notifications={}),w=C.windows||(C
 
 /* games */
 function games(s){const g=C.game||(C.game={}),keep=()=>save({game:g});g.apps??=[];const left=D.windows.filter(x=>!g.apps.some(h=>h.toLowerCase()===x.toLowerCase()));
- s.replaceChildren(el('h1',{},'Games'),el('p',{class:'hint'},'When a game opens, the deck shows a match timer, your most useful shortcuts and the mixer. Tap Normal deck on the iPad to go back.'),
+ s.replaceChildren(el('h1',{},'Games'),el('p',{class:'hint'},'When a game opens, the deck shows a match timer, your most useful shortcuts and the mixer. A switch on the iPad goes between that and your normal deck.'),
  el('div',{class:'box',style:'margin-top:18px'},toggle('Game layout','Knows the popular games. League of Legends shows your score too',g.on!==false,v=>{g.on=v;keep();}),
   el('div',{class:'row',style:'display:block'},el('div',{},'Other games',el('small',{},'Open the game first, then choose it here')),chips(g.apps,x=>x,i=>{g.apps.splice(i,1);keep();games(s);}),
    el('select',{class:'field',style:'width:240px','aria-label':'Choose a game',disabled:!left.length,onchange:e=>{if(e.target.value){g.apps.push(e.target.value);keep();games(s);}}},el('option',{value:''},left.length?'Choose a window':'Nothing to choose now'),...left.map(x=>el('option',{},x))))));}

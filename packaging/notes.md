@@ -1,7 +1,9 @@
-No more flashing light.
+The deck is now one piece instead of separate cards.
 
-**Changed in 1.5.5**
-- **The light behind the music player** no longer flashes on every beat. It's now steady and soft, in the colour of the song, and fades in and out as music starts and stops.
+**New in 1.6.0**
+- **One panel:** the scene, your apps, the shortcuts, the mixer and the player sit on one surface, with thin lines between them. To go back to separate cards, open **Look** in the app and set **Cards** to **Separate**.
+- **One light:** when the song changes, its colour spreads from the cover across the whole deck, then drifts slowly while the music plays. It doesn't flash.
+- **One movement:** a new song, or a switch between game and deck, passes through the rest of the deck as a small, soft wave from where it began.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
