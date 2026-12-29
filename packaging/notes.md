@@ -1,12 +1,14 @@
-The little world in the top bar now goes on through the whole deck. The top bar itself is unchanged.
+A calmer portrait layout.
 
-**New in 1.7.0**
-- **The ground:** a soft ridge with trees, grass and flowers runs along the music player. It follows the season, the weather and the time of day, like the top bar.
-- **A friend down there:** one of the other pets strolls along the ridge. It bops to your music, sleeps at night, and hops when you tap it or the pet in the top bar. Now and then it leaves and another one comes.
-- **The same air:** butterflies, fireflies, petals, leaves, snow or rain pass behind the whole deck, not just the top bar.
-- **Icons hop** a little when you tap them, like the pets.
+**Changed in 1.7.1, in portrait with joined cards**
+- **More room:** wider margins, fewer lines, and clear space between your shortcuts, the mixer and the player.
+- **Open windows** are a slim row of icons.
+- **The mixer** shows four apps at a time. Tap **More** for the rest.
+- **The ridge** and the pet on it have their own strip, and no longer run into the mixer.
 
-The ground, the friend and the air need **Cards** set to **Joined** under **Look**.
+Landscape is unchanged.
+
+**New in 1.7.0:** the top bar's little world goes on through the whole deck, with ground, a second pet, and the same weather and seasons.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
