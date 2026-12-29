@@ -432,7 +432,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 #air .bee b+b{left:7px;border-radius:40% 70% 40% 60%}#air .bee.two b{background:#b9a8ee}@keyframes flap{to{transform:scaleX(.3)}}
 /* THE BEAT: #beatCss, filled in by beatSet, gives these their pace */
 #glow{left:-20px;top:530px;width:1064px;height:250px;opacity:0;transition:opacity .8s}#glow i{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.35}
-.tall #glow{top:730px;width:808px;height:310px}.beat #glow{opacity:1}.full #glow,.amb #glow{display:none}
+.tall #glow{top:730px;width:808px;height:310px}.lamp #glow{opacity:1}.full #glow,.amb #glow{display:none}
 /* THE PC CARD */
 #pc{left:0;top:54px;width:100%;bottom:0;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
 #card.isPc #pc{opacity:1;visibility:visible;transition:opacity .22s,visibility 0s}#card.isPc #mix,#card.isPc #music,#card.isPc #tune{opacity:0;visibility:hidden}
@@ -630,7 +630,7 @@ try{side=localStorage.getItem('side')||'mix';}catch(e){}
 try{wantVideo=localStorage.getItem('video')!=='off';}catch(e){}
 
 var amb=false,ambLook=false,gameLook=false;
-function classes(){stage.className=(ready?'ready ':'')+(tall?'tall ':'')+(full?'full ':'')+(ambLook&&!full?'amb ':'')+(look.side==='left'&&!tall&&!full?'left ':'')+(look.shortcuts==='large'?'big ':'')+(gameLook&&!full?'game ':'')+(st&&st.game?'hasGame ':'')+(beatOn()?'beat ':'')+(full?'':fx);}
+function classes(){stage.className=(ready?'ready ':'')+(tall?'tall ':'')+(full?'full ':'')+(ambLook&&!full?'amb ':'')+(look.side==='left'&&!tall&&!full?'left ':'')+(look.shortcuts==='large'?'big ':'')+(gameLook&&!full?'game ':'')+(st&&st.game?'hasGame ':'')+(beatOn()?'beat ':'')+(lampOn()?'lamp ':'')+(full?'':fx);}
 /* from one view to another. swap() changes it at once; for a moment both are shown, one fading out and one in */
 var fx='',fxTimer=0,flying=[];
 function fxEnd(){clearTimeout(fxTimer);fx='';flying.forEach(function(e){e.style.transition=e.style.webkitTransform=e.style.transform=e.style.webkitTransformOrigin=e.style.transformOrigin='';});flying=[];}
@@ -810,13 +810,16 @@ function pcDraw(d){var p=$('pc'),i,e,l=[['cpu','Processor',d.cpu,'%',90],['gpu',
    animation, set to that pace, so nothing has to arrive in time for each beat. */
 var beatV='',beatN=0;
 function beatOn(){return look.beat!==false&&!!(st&&st.beat&&st.now&&st.now.playing);}
-function beatDraw(){var on=beatOn(),b=st&&st.beat,k=on?b.v+tintNow.split(' url')[0]:'';flag(stage,'beat',on);if(k===beatV)return;beatV=k;if(!on){$('beatCss').textContent='';return;}
- var t=60/b.bpm,n='ab'.charAt(beatN++%2),d=b['in']/1000-t,c=/rgb\((\d+),(\d+),(\d+)/.exec(lastTint||''),g,m;while(t<.46){d-=0;t*=2;}
- g=c?[+c[1],+c[2],+c[3]]:[120,130,170];m=Math.max(g[0],g[1],g[2],1);g=g.map(function(x){return Math.round(60+x/m*195);}).join(',');
+function lampOn(){return look.beat!==false&&!!(st&&st.now&&st.now.playing);}
+var lampV='';
+function lampDraw(){flag(stage,'lamp',lampOn());var c=/rgb\((\d+),(\d+),(\d+)/.exec(lastTint||''),g=c?[+c[1],+c[2],+c[3]]:[120,130,170],m=Math.max(g[0],g[1],g[2],1),i=$('glow').firstChild;g=g.map(function(x){return Math.round(60+x/m*195);}).join(',');
+ if(g===lampV)return;lampV=g;i.style.background='radial-gradient(ellipse closest-side at 50% 60%,rgba('+g+',.42),rgba('+g+',0))';}
+function beatDraw(){lampDraw();var on=beatOn(),b=st&&st.beat,k=on?b.v+tintNow.split(' url')[0]:'';flag(stage,'beat',on);if(k===beatV)return;beatV=k;if(!on){$('beatCss').textContent='';return;}
+ var t=60/b.bpm,n='ab'.charAt(beatN++%2),d=b['in']/1000-t;while(t<.46){d-=0;t*=2;}
  function kf(name,body){return '@-webkit-keyframes '+name+n+'{'+body.replace(/transform:/g,'-webkit-transform:')+'}@keyframes '+name+n+'{'+body+'}';}
  function use(name,times){var v=name+n+' '+(t*(times||1)).toFixed(3)+'s ease-out '+d.toFixed(3)+'s infinite';return '-webkit-animation:'+v+';animation:'+v+';';}
- $('beatCss').textContent=kf('bg','0%{opacity:1}70%{opacity:.42}100%{opacity:.35}')+kf('bp','0%{transform:scale(1.05,.92)}40%{transform:translate3d(0,-4px,0) scale(.98,1.03)}80%,100%{transform:none}')+kf('ba','0%{transform:scale(1.03)}100%{transform:none}')+kf('bs','0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}')
-  +'.beat #glow i{background:-webkit-radial-gradient(50% 60%,ellipse closest-side,rgba('+g+',.42),rgba('+g+',0));background:radial-gradient(ellipse closest-side at 50% 60%,rgba('+g+',.42),rgba('+g+',0));'+use('bg')+'}.beat #pet s.bop,.beat .kid s.bop{'+use('bp')+'-webkit-transform-origin:50% 100%;transform-origin:50% 100%}.beat .kid s.bop{'+use('bs',2)+'}.beat #aArt,.beat #mTime{'+use('ba')+'}';}
+ $('beatCss').textContent=kf('bp','0%{transform:scale(1.05,.92)}40%{transform:translate3d(0,-4px,0) scale(.98,1.03)}80%,100%{transform:none}')+kf('ba','0%{transform:scale(1.03)}100%{transform:none}')+kf('bs','0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}')
+  +'.beat #pet s.bop,.beat .kid s.bop{'+use('bp')+'-webkit-transform-origin:50% 100%;transform-origin:50% 100%}.beat .kid s.bop{'+use('bs',2)+'}.beat #aArt,.beat #mTime{'+use('ba')+'}';}
 
 /* GAME LAYOUT. Comes by itself when a game opens, and goes when it closes or on request. */
 var gameOff='',gameId='',gameSide='',gameKey='';
