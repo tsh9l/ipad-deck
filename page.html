@@ -541,6 +541,8 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .whole.play:not(.tall) #paneC:after{opacity:0}
 .whole:not(.amb):not(.full):not(.left) .app{left:24px}.whole:not(.amb):not(.full).tall .app{left:24px}.whole:not(.amb):not(.full):not(.left) #apps p{left:38px}
 #pet,.kid{transition:opacity .15s}
+/* an island gives way a little under a finger */
+.play #mStats div.poke{animation:poke .42s cubic-bezier(.3,.7,.3,1)!important}@keyframes poke{0%{transform:none}35%{transform:translate3d(0,9px,0)}70%{transform:translate3d(0,-3px,0)}100%{transform:none}}
 /* ONE WORLD: the scene in the top bar goes on behind the whole deck. #ridge is the ground the player stands on, with the
    same season and light; the air has the same visitors; and a friend of the pet lives down there. See THE WORLD. */
 #world{display:none;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
@@ -1122,11 +1124,14 @@ function edge(u,dir){var W=tall?768:1024,R=26,Y=(tall?14:18)+80,up=(tall?726:548
 function onRidge(x){return {x:x+28,y:(tall?726:548)+ridgeY(x+4)+1,a:0};}
 function frdPut(p){var t=$('frd').style;t.webkitTransform=t.transform='translate3d('+(p.x-28).toFixed(1)+'px,'+(p.y-35).toFixed(1)+'px,0) rotate('+p.a.toFixed(1)+'deg)';}
 function frdHop(){var s=$('frd').firstChild;if(!frd.who||frd.mode==='sleep'||Date.now()<frd.hop)return;frd.hop=Date.now()+900;s.className='';s.offsetWidth;s.className='hop';setTimeout(function(){s.className='';},860);}
+var frdTaps=0,frdAt=0;
+function frdPoke(){var n=Date.now(),W=tall?768:1024;frdTaps=n-frdAt<1600?frdTaps+1:1;frdAt=n;if(frd.mode==='sleep'){frd.mode='stand';frd.until=n+3000;}
+ if(frdTaps>=3&&(frd.mode==='stand'||frd.mode==='sit'||frd.mode==='walk')){frdTaps=0;frd.run=n+2600;frd.dir=frd.x>W/2?-1:1;frd.to=Math.max(20,Math.min(W-80,frd.x+frd.dir*W*.45));frd.mode='walk';}frdHop();}
 function frdTick(){var n=Date.now(),d=Math.min(.25,(n-frd.last)/1000),W=tall?768:1024,s=$('frd').firstChild,i,c,k,f=frd,v,p,t,a,b,still;f.last=n;if(!ready||full||amb||failed||look.pet===false||look.cards==='separate')return;
  if(!f.who){if(!petWho)return;frdNext();f.trip=1;f.to=f.dir>0?110:W-170;}
  if(f.tall!==tall||playing()&&(f.mode==='climb'||f.mode==='rest')){f.tall=tall;if(f.mode==='leap'||f.mode==='climb'||f.mode==='rest'){f.mode='stand';f.until=0;}f.x=Math.min(f.x,W-60);}
  var out=f.mode==='leap'||f.mode==='climb'||f.mode==='rest';if(f.who===petWho&&!out&&f.mode!=='leave'){f.mode='leave';f.dir=f.x>W/2?1:-1;}
- v=CREW[f.who].sp*.8+4;
+ v=CREW[f.who].sp*.8+4;if(f.run>n&&f.mode==='walk')v=190;
  if(f.mode==='walk'||f.mode==='leave'||f.mode==='toedge'){f.x+=f.dir*d*(f.mode==='leave'?70:f.mode==='toedge'?v+34:v);
   if(f.mode==='leave'?f.x<-62||f.x>W+6:(f.to-f.x)*f.dir<=0){if(f.mode==='leave')frdNext();
    else if(f.mode==='toedge'){f.side=f.dir>0?-1:1;f.dir=f.side;f.u=0;f.stop=Math.random()<.8;f.t=n;f.from=onRidge(f.x);f.goal=edge(0,f.side);f.in=false;f.mode='leap';}
@@ -1145,7 +1150,7 @@ function frdTick(){var n=Date.now(),d=Math.min(.25,(n-frd.last)/1000),W=tall?768
 setInterval(frdTick,50);
 /* an icon gives the pet's little hop when it is tapped, and a tap on the friend makes it hop */
 document.addEventListener('touchend',function(v){var e=v.target;while(e&&e!==stage&&!has(e,'sc')&&!has(e,'app'))e=e.parentNode;if(!e||e===stage||e===document)return;flag(e,'tapped',0);e.offsetWidth;flag(e,'tapped',1);setTimeout(function(){flag(e,'tapped',0);},450);},true);
-document.addEventListener('touchstart',function(v){var b=$('frd').getBoundingClientRect(),t=v.touches[0];if(b.width&&t&&t.clientX>b.left-8&&t.clientX<b.right+8&&t.clientY>b.top-4&&t.clientY<b.bottom+4)frdHop();},true);
+document.addEventListener('touchstart',function(v){var b=$('frd').getBoundingClientRect(),t=v.touches[0];if(b.width&&t&&t.clientX>b.left-16&&t.clientX<b.right+16&&t.clientY>b.top-12&&t.clientY<b.bottom+10)frdPoke();},true);
 /* how full the moon is: 0 new, .5 full */
 function moonAge(d){var x=((d.getTime()/86400000-10962.76)%29.530588)/29.530588;return x<0?x+1:x;}
 function moonSvg(d){var a=moonAge(d),c=Math.cos(a*2*Math.PI),x=Math.abs(c)*13,wax=a<.5,p='M40 27A13 13 0 0 '+(wax?1:0)+' 40 53A'+x.toFixed(1)+' 13 0 0 '+((c>0)===wax?0:1)+' 40 27z';
@@ -1289,7 +1294,7 @@ var kids=[];
 function kidsSet(at){var f=famOf(petWho),k,i;if(at===undefined){$('kids').innerHTML='';kids=[];}
  for(i=kids.length;i<Math.min(3,f.k);i++){k={x:at===undefined?petX-petDir*(26+20*(i+1)):at,dir:1,look:'',go:false,e:el('div','p kid','<s><b><i></i></b></s>')};k.i=k.e.getElementsByTagName('i')[0];
   if(at!==undefined){k.e.firstChild.className='born';k.wait=Date.now()+1300;}$('kids').appendChild(k.e);kids.push(k);}}
-function kidsHop(){for(var i=0;i<kids.length;i++)(function(s,i){setTimeout(function(){s.className='';s.offsetWidth;s.className='hop';setTimeout(function(){s.className='';},900);},120*i+90);})(kids[i].e.firstChild,i);}
+function kidsHop(){for(var i=0;i<kids.length;i++)(function(s,i){setTimeout(function(){s.className='';s.offsetWidth;s.className='hop';setTimeout(function(){if(!(s._h>Date.now()))s.className='';},900);},120*i+90);})(kids[i].e.firstChild,i);}
 function kidsTick(n,d){var i,k,t,dx,v,c,row=CREW[petWho].rows[0],step=Math.floor(n/110),out=petNextWho||petX<0||petX>petWide(),look;
  for(i=0;i<kids.length;i++){k=kids[i];t=petX-petDir*(26+20*(i+1));if(!out)t=Math.max(-6-i,Math.min(petWide()+6+i,t));dx=t-k.x;
   if(k.wait>n||petMode==='float'||petMode==='ride')dx=0;
@@ -1349,7 +1354,8 @@ function petJump(k,x,then){var y=islY(k);x=islX(k,x);petQueue=petQueue||[];petJ=
 function petLand(){var j=petJ;petJ=null;petX=j.x1;petY=j.y1;for(var i=0;i<4;i++)bit('dust',petX+10+i*11,77,'','',i*.02);petMode='stand';petUntil=Date.now()+500+Math.random()*900;if(petStay>Date.now()){petMode='sit';petUntil=Date.now()+5000;}petStay=0;if(j.then)j.then();}
 function petCan(){return playing()&&!furl&&petWho&&!petNextWho&&!birthing&&petMode!=='jump'&&look.pet!==false;}
 /* a tap sends it there: along the grass, or up onto an island */
-function petGo(k,x){if(!petCan()||petMode==='down')return;petWake=Date.now()+60000;petQueue=[];petRoll=false;$('pet').firstChild.className='';petTrick=Date.now()+15000;petStay=Date.now()+5000;if(k===petLvl){petWalk(islX(k,x),160);return;}
+/* a tap while it is in the air counts: it goes there next */
+function petGo(k,x){if(petMode==='jump'&&petJ&&!petJ.then&&playing()&&!furl){petJ.then=function(){petGo(k,x);};return;}if(!petCan())return;petWake=Date.now()+60000;petQueue=[];petRoll=false;$('pet').firstChild.className='';petTrick=Date.now()+15000;petStay=Date.now()+5000;if(k===petLvl){petWalk(islX(k,x),160);return;}
  if(k&&!petLvl&&Math.abs(islX(k,x)-petX)>210){petQueue=[{j:k,x:x}];petWalk(islX(k,x)+(petX>x?90:-90),210);}else petJump(k,x);}
 function petHome(){if(petMode==='down')petMode='stand';if(petLvl||petMode==='jump')petJump(0,petX);}
 function playHi(){if(!petCan())return;if(petMode==='sleep')return;petQueue=[];petSay('Game on!',1800);petJump(2);kidsHop();}
@@ -1357,8 +1363,8 @@ function petBye(){petLvl=0;petY=0;if(petMode==='jump')petLand();if(!st||!st.game
 /* what changed in the match since the last look */
 var lastM=null,lastId='';
 function matchNews(id,m){var o=lastM,k,quiet=!petCan();lastM=m;if(id!==lastId||!o){lastId=id;downed=false;if(petMode==='down')petMode='stand';if(!m.back)return;o={k:m.k,a:m.a,level:m.level,cs:m.cs,back:0};}
- if(m.back&&!downed){downed=true;classes();if(!quiet){petQueue=[];petRoll=false;bodyMove('shake',700);petSay('Ouch!',1500);setTimeout(function(){if(downed&&petCan()){petMode='down';petUntil=Date.now()+9e6;}},720);}return;}
- if(!m.back&&downed){downed=false;classes();if(petMode==='down'){bodyMove('hop',850);burst('',7,'\u2726','#cfe6f5');petSay('Back in!',1600);kidsHop();}return;}
+ if(m.back&&!downed){downed=true;classes();if(!quiet){petQueue=[];petRoll=false;bodyMove('shake',700);petSay('Ouch!',1500);setTimeout(function(){if(downed&&petCan()&&petMode==='act'){petMode='down';petUntil=Date.now()+4000;}},720);}return;}
+ if(!m.back&&downed){downed=false;classes();if(!quiet){petQueue=[];bodyMove('hop',850);burst('',7,'\u2726','#cfe6f5');petSay('Back in!',1600);kidsHop();}return;}
  if(quiet||petMode==='down')return;
  if(m.k>o.k){petQueue=[];k=m.k-o.k;bodyMove('flip',800);burst('',9,'\u2726','#ffe07a');petSay(k>1?'Wow, '+k+' at once!':pick(['Nice one!','Got them!','Woohoo!','Yes!']),2000);for(var i=0;i<Math.min(4,k+1);i++)setTimeout(firework,i*380);kidsHop();frdHop();}
  else if(m.level>o.level){petQueue=[];bodyMove('leap',500);burst('',7,'\u2726','#8fd6bd');petSay('Level '+m.level+'!',1700);}
@@ -1405,13 +1411,17 @@ delete TRICKS.rain;TRICKS.own=function(){(petSt===0?SPECIAL.baby:petSt===2&&petW
 function petDo(k){petQueue=[];petRoll=false;$('pet').firstChild.className='';petTrick=Date.now()+20000+Math.random()*20000;petWent=k;TRICKS[k]();}
 /* tricks come from a shuffled bag, so all of them turn up before any repeats */
 function petNextTrick(){if(!petBag.length){for(var k in TRICKS)petBag.push(k);petBag.sort(function(){return Math.random()-.5;});if(petBag[petBag.length-1]===petWent)petBag.reverse();}return petBag.pop();}
-function petPoke(){if(look.pet===false||petMode==='jump'||petMode==='down')return;var n=Date.now();petWake=n+60000;petTaps.push(n);while(petTaps.length&&n-petTaps[0]>2200)petTaps.shift();
+function petPoke(){if(look.pet===false)return;var n=Date.now();if(petMode==='jump'){n=$('pet').firstChild;n.className='';n.offsetWidth;n.className='flip';burst('heart',2);kidsHop();frdHop();return;}
+ if(petMode==='down'){petMode='stand';petUntil=n;}petWake=n+60000;petTaps.push(n);while(petTaps.length&&n-petTaps[0]>2200)petTaps.shift();
  petGrow(1);setTimeout(frdHop,180);if(petNextWho)return;if(birthing){burst('heart',1);return;}kidsHop();
  if(petTaps.length>=5){petTaps=[];petDo('own');return;}
  if(n<petNext){burst('heart',1);return;}petNext=n+450;petDo(petNextTrick());}
+/* a young one hops, says something and gets a heart */
+function kidPoke(k){var s=k.e.firstChild;s.className='';s.offsetWidth;s.className='hop';k.wait=Date.now()+900;s._h=k.wait;setTimeout(function(){s.className='';},900);bit('heart',Math.round(k.x)+4,46);petWake=Date.now()+60000;}
 function petTap(){var t=0,e=$('top');function go(x,y){if(onClock(x,y)){ambShow(true);return;}if(!playing()){petPoke();return;}
+ for(var j=0,c,m=null,far=36,w;j<kids.length;j++){c=kids[j].e.getBoundingClientRect();w=Math.abs(x-c.left-c.width/2);if(c.width&&w<far&&y>c.top-8&&y<c.bottom+8&&(petLvl||Math.abs(kids[j].x-petX)>30)){far=w;m=kids[j];}}if(m){kidPoke(m);return;}
  var b=e.getBoundingClientRect(),z=b.width/e.offsetWidth,F=field(),i,q;x=(x-b.left)/z-28;y=(y-b.top)/z;if(Math.abs(x-petX)<46&&Math.abs(y-F.G-68-petY)<44){petPoke();return;}
- for(i=0;i<3;i++){q=F.isl[i];if(x>q[0]-40&&x<q[0]+F.w-16&&y>q[1]-52&&y<q[1]+74){petGo(i+1,x);return;}}if(y>F.G+10)petGo(0,x);else petPoke();}e.addEventListener('touchstart',function(v){v.preventDefault();t=Date.now();go(v.touches[0].clientX,v.touches[0].clientY);},false);e.addEventListener('click',function(v){if(Date.now()-t>800)go(v.clientX,v.clientY);},false);tap($('amb'),function(){ambShow(false);});
+ for(i=0;i<3;i++){q=F.isl[i];if(x>q[0]-40&&x<q[0]+F.w-16&&y>q[1]-52&&y<q[1]+74){c=$('mStats').children[i];if(c){c.className='';c.offsetWidth;c.className='poke';setTimeout(function(){c.className='';},450);}petGo(i+1,x);return;}}if(y>F.G+10)petGo(0,x);else petPoke();}e.addEventListener('touchstart',function(v){v.preventDefault();t=Date.now();go(v.touches[0].clientX,v.touches[0].clientY);},false);e.addEventListener('click',function(v){if(Date.now()-t>800)go(v.clientX,v.clientY);},false);tap($('amb'),function(){ambShow(false);});
  try{if(!PREV&&!localStorage.getItem('ambTip'))setTimeout(function(){if(!amb&&!birthing&&!full){petSay('Tap the clock for the big view',6000);localStorage.setItem('ambTip','1');}},25000);}catch(x){}}
 function petPlan(){var n=Date.now(),W=petWide(),to,i,q=petQueue.shift();$('pet').firstChild.className='';petRoll=false;
  if(petNextWho){petBecome(petNextWho);petX=petDir>0?-60:W+60;petDir=-petDir;petWalk(petDir<0?W*.3:W*.7,70);petDir=petTo>petX?1:-1;petQueue=['hello'];return;}
@@ -1442,7 +1452,7 @@ function petTick(){var n=Date.now(),d=Math.min(.25,(n-petLast)/1000),step=Math.f
   if(petSpeed>200&&Math.random()<.5)bit('dust',petX+(petDir>0?2:48),76);
   if((petTo-petX)*petDir<=0){petX=petTo;petPlan();}}
  else if(petMode==='jump'){var u=Math.min(1,(n-petJ.t)/petJ.d);petX=petJ.x0+(petJ.x1-petJ.x0)*u;petY=petJ.y0+(petJ.y1-petJ.y0)*u-(petJ.h+Math.max(0,petJ.y0-petJ.y1)*.35)*4*u*(1-u);if(u>=1)petLand();}
-  else if(petMode==='down'){}
+  else if(petMode==='down'){if(n>petUntil){petMode='stand';petUntil=n+1500;petSay(pick(['Play while we wait?','Tap me!','Catch me up there!']),2600);kidsHop();}}
   else if(n>petUntil||(petMode==='sleep'&&!petNight()&&!focusEnd))petPlan();
  flag(e,'swim',!petLvl&&petMode!=='jump'&&Math.abs(petX-pondX())<22&&petMode!=='ride'&&!(today&&today.p==='beach'));move3d(e,Math.round(petX),Math.round(up+(playing()?petY:0)));petFade(e,petX);
  if(petMode==='walk')petDraw(step%4);else if(petMode==='jump')petDraw(1);

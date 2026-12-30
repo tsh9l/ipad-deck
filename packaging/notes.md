@@ -1,4 +1,11 @@
-Repairs for the full-screen look of 1.9.3.
+The pets answer every tap during a game.
+
+**Changed in 1.9.5**
+- **While you wait to respawn:** the pet used to lie still and ignore you until you were back. Now it gets up after a few seconds and wants to play, and a tap gets it up at once.
+- **In the air:** a tap while it jumps makes it do a flip, and a tap on an island is remembered for when it lands.
+- **The islands** give way a little under your finger.
+- **The little ones** each hop and give a heart when you tap them.
+- **The friend on the ground** wakes up for a tap, and dashes off after three quick ones.
 
 **Fixed in 1.9.4**
 - **Portrait, in a game:** the playground was cut off below the top strip and had no ground. It is whole again.
