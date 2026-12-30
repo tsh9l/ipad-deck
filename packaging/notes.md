@@ -1,13 +1,11 @@
-The whole deck is one picture now.
+No more frame: the deck fills the whole screen.
 
-**Changed in 1.9.2**
-- **No more separate blocks:** the sky and hills of the top bar melt into the deck below, and the colours of your song flow through the sky, the middle and the ground alike.
-- **On its side (landscape):** the scene runs across the full width instead of stopping halfway.
-- **In a game:** the playground melts into the mixer beside it, without a hard edge.
+**Changed in 1.9.3**
+- **Full screen:** the rounded window around everything is gone. Sky, hills, ground and the colours of your song run right to the edge of the iPad, in both directions and during a game.
+- **The friend moved inside:** it no longer walks around the outside of the window. It strolls along the ground, climbs the side of the screen, wanders over the hills at the top and comes down the other side.
+- The row of open windows slides out under the edge of the screen instead of being cut off before it.
 
-This is for joined cards, the standard look. With separate cards the top bar stays as it was.
-
-**New in 1.9.1:** calmer colours taken from the cover, which drift and mix slowly behind the deck.
+This is for joined cards, the standard look. Separate cards keep their frames.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 

@@ -199,7 +199,7 @@ function looks(s){const l=look(),all=themes(),now=all.find(t=>t.id===(l.theme||'
  s.replaceChildren(el('h1',{},'Look'),el('p',{class:'hint'},'Changes show on the iPad right away.'),el('h2',{},'Theme'),g,
  el('h2',{},'Layout'),el('div',{class:'box'},
   seg('Mixer and music card','Landscape only. In portrait it stays below the shortcuts',[['right','Right'],['left','Left']],l.side||'right',v=>{setLook('side',v);looks(s);}),
-  seg('Cards','Joined makes the deck one panel',[['joined','Joined'],['separate','Separate']],l.cards||'joined',v=>{setLook('cards',v);looks(s);}),
+  seg('Cards','Joined fills the whole screen, with no frame',[['joined','Joined'],['separate','Separate']],l.cards||'joined',v=>{setLook('cards',v);looks(s);}),
   seg('Shortcuts','Large takes the space of the open windows row',[['normal','Normal'],['large','Large']],l.shortcuts||'normal',v=>{setLook('shortcuts',v);looks(s);}),
   toggle('Move with the music','The pets bop on the beat, and the colours of the cover flow behind the deck',l.beat!==false,v=>setLook('beat',v)),
   toggle('Lyrics in the big view','Looks up the song’s title and artist on lrclib.net, a free library. Not every song is there',l.lyrics!==false,v=>setLook('lyrics',v)),
