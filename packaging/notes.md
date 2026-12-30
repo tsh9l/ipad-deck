@@ -1,4 +1,9 @@
-No more frame: the deck fills the whole screen.
+Repairs for the full-screen look of 1.9.3.
+
+**Fixed in 1.9.4**
+- **Portrait, in a game:** the playground was cut off below the top strip and had no ground. It is whole again.
+- **Landscape, on the normal deck during a game:** the row of open windows ran over the game timer and the switch button. It stops before them now.
+- **Landscape, in a game:** the hard line and the darker corner between the playground and the mixer are gone.
 
 **Changed in 1.9.3**
 - **Full screen:** the rounded window around everything is gone. Sky, hills, ground and the colours of your song run right to the edge of the iPad, in both directions and during a game.
