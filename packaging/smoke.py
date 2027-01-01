@@ -198,6 +198,48 @@ window("quit")
 check("closes fully", wait(False, 10))
 subprocess.Popen([exe])
 check("starts again", wait(True))
+# Shutting the PC down: Windows asks every window, hidden ones too, and one "no" blocks it
+check("window for the shutdown test", soon(lambda: window()["visible"] and user32.FindWindowW(None, "iPad Deck")))
+time.sleep(4)
+pid = ctypes.c_ulong()
+user32.GetWindowThreadProcessId(user32.FindWindowW(None, "iPad Deck"), ctypes.byref(pid))
+
+
+def tell(message, yes):
+    """Sends it to all windows of the deck. Gives the names of those that said no or nothing."""
+    bad, seen, handle = [], [], ctypes.c_void_p
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, handle, handle)
+    def each(w, _):
+        owner, answer, name = ctypes.c_ulong(), ctypes.c_size_t(), ctypes.create_unicode_buffer(80)
+        user32.GetWindowThreadProcessId(handle(w), ctypes.byref(owner))
+        if owner.value == pid.value:
+            user32.GetClassNameW(handle(w), name, 80)
+            seen.append(name.value)
+            if not user32.SendMessageTimeoutW(handle(w), message, handle(yes), handle(0), 2, 5000, ctypes.byref(answer)) or not answer.value:
+                bad.append(name.value)
+        return True
+    user32.EnumWindows(each, None)
+    return bad, len(seen)
+
+
+bad, count = tell(0x11, 0)
+check("lets the PC shut down", count and not bad, "%s of %d windows" % (bad, count))
+tell(0x16, 0)  # somebody else stopped the shutdown
+time.sleep(1)
+check("stays if the shutdown is called off", up() and window()["visible"])
+user32.PostMessageW(user32.FindWindowW(None, "iPad Deck"), 0x10, 0, 0)
+time.sleep(3)
+check("the X still asks after that", up() and window()["visible"])
+window("hide")
+time.sleep(1)
+bad, count = tell(0x11, 0)
+check("lets the PC shut down from the tray", count and not bad, "%s of %d windows" % (bad, count))
+check("says nothing is wrong with closing", "Window closing" not in log.read_text("utf-8", "replace"))
+tell(0x16, 1)
+check("ends with the PC", wait(False, 5))
+subprocess.Popen([exe])
+check("starts after a shutdown", wait(True))
 subprocess.run([next(app.glob("unins*.exe")), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
 time.sleep(5)
 check("uninstalls", not exe.exists() and not up() and not at_sign_in())

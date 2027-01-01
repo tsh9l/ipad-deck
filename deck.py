@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.9.5"
+VERSION = "1.9.6"
 KEY_LOCK = Lock()
 
 
@@ -1820,7 +1820,7 @@ class Window:
 
     def __init__(self):
         self.wanted, self.view, self.tray, self.visible, self.leaving = threading.Event(), None, None, False, False
-        self.handle = 0
+        self.handle, self.ending = 0, False
         self.url = "http://127.0.0.1:%d/settings" % PORT
 
     def start_tray(self):
@@ -1897,6 +1897,22 @@ class Window:
             ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(self.handle), 20, ctypes.byref(on), 4)
         except Exception as e:
             print("Window looks:", type(e).__name__, e)
+        try:
+            self.view.native.FormClosing += self.ask_to_end
+            self.view.native.FormClosed += self.ended
+        except Exception as e:
+            print("Window closing:", type(e).__name__, e)
+
+    # Windows closes every window when the PC shuts down, restarts or signs out. That is not the X: nothing may stop it.
+    def ask_to_end(self, _, event):
+        """Runs right after closing(), which cannot tell the two apart, and has the last word."""
+        self.ending = str(event.CloseReason) in ("WindowsShutDown", "TaskManagerClosing")
+        if self.ending:
+            event.Cancel = False
+
+    def ended(self, *_):
+        if self.ending:
+            os._exit(0)
 
     def hide(self):
         if self.view:
@@ -1905,11 +1921,16 @@ class Window:
 
     def closing(self):
         """The X was clicked. Returning False keeps the window."""
-        if self.leaving:
+        if self.leaving or ctypes.windll.user32.GetSystemMetrics(0x2000):  # the PC is shutting down
             return True
-        choice = (load_config().get("app") or {}).get("close", "ask")
-        threading.Thread(target={"tray": self.hide, "quit": self.quit}.get(choice, self.ask), daemon=True).start()
+        self.ending = False
+        threading.Timer(0.15, self.clicked).start()
         return False
+
+    def clicked(self):
+        if not self.ending:  # see ask_to_end
+            choice = (load_config().get("app") or {}).get("close", "ask")
+            {"tray": self.hide, "quit": self.quit}.get(choice, self.ask)()
 
     def ask(self):
         try:
