@@ -47,3 +47,18 @@ window.ipadDeckWatch = (() => {
     document.dispatchEvent(new CustomEvent("ipad-deck-level", {detail: now}));
   }, 400);
 })();
+
+// The large cover of the song that plays. Windows only passes on a small one.
+clearInterval(window.ipadDeckCover);
+window.ipadDeckCover = (() => {
+  let told = "", at = 0;
+  return setInterval(() => {
+    const song = navigator.mediaSession?.metadata, pictures = [...(song?.artwork || [])];
+    if (!song || !pictures.length) return;
+    const wide = p => parseInt(p.sizes) || 0;
+    const now = JSON.stringify({title: song.title, url: pictures.reduce((a, b) => wide(b) > wide(a) ? b : a).src});
+    if (now === told && Date.now() - at < 10000) return;
+    told = now; at = Date.now();
+    document.dispatchEvent(new CustomEvent("ipad-deck-cover", {detail: now}));
+  }, 500);
+})();

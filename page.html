@@ -575,18 +575,22 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .whole.tall.big.hasGame #short .sc{height:118px}.whole.tall.big.hasGame #short .sc span{width:76px;height:76px;margin:2px auto 8px;padding:16px}.whole.tall.big.hasGame #short .sc svg{width:42px;height:42px}.whole.tall.big.hasGame #short .sc .ic{width:76px;height:76px;margin:2px auto 8px}
 .tall #ridge{top:726px;height:278px}
 
-/* THE SONG IS THE STAR: with joined cards the cover grows into the corner of the screen and melts into the land. The words
+/* THE SONG IS THE STAR: with joined cards the cover stands in front of the land, whole and sharp: a
+   square for an album (.sq), wide for a video. The words
    are larger, and the line being sung stands under them. Full screen keeps its own places. */
-.whole:not(.full) #hero{left:-24px;top:-22px;width:330px;height:178px;border-radius:0;background:none;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='h'%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='.7' stop-color='%23fff' stop-opacity='.72'/%3E%3Cstop offset='.87' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.14' stop-color='%23fff' stop-opacity='.24'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='.42' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23h)' mask='url(%23m)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='h'%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='.7' stop-color='%23fff' stop-opacity='.72'/%3E%3Cstop offset='.87' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.14' stop-color='%23fff' stop-opacity='.24'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='.42' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23h)' mask='url(%23m)'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.whole:not(.full) #hero{left:12px;top:-2px;width:264px;height:150px;border-radius:18px;background:rgba(255,255,255,.07);box-shadow:0 10px 26px rgba(0,0,0,.34)}
 .whole:not(.full) #dock{border:0}
-.whole:not(.full) #hint{left:112px;top:62px;opacity:.5}
+.whole:not(.full) #hint{left:86px;top:40px;opacity:.6}
 .whole:not(.full) #title{left:300px;top:4px;width:284px;height:34px;line-height:34px;font-size:25px}.whole:not(.full) #artist{left:300px;top:38px;width:250px;height:22px;font-size:16px}.whole:not(.full) #eq{left:560px;top:40px}
 #sung{display:none;left:300px;top:62px;width:284px;height:24px;line-height:24px;font-size:16px;font-weight:500;opacity:0}#sung.long{font-size:13px}#sung.in{opacity:.95;animation:sung .36s ease-out}@keyframes sung{from{opacity:0;transform:translate3d(0,7px,0)}}
 .whole:not(.full) #sung{display:block}.whole:not(.full) #title,.whole:not(.full) #artist,.whole:not(.full) #eq{-webkit-transform:translate3d(0,13px,0);transform:translate3d(0,13px,0);transition:transform .45s ease-out,opacity .17s}.whole:not(.full) .sung #title,.whole:not(.full) .sung #artist,.whole:not(.full) .sung #eq{-webkit-transform:none;transform:none}
 .whole:not(.full) #prog{left:300px;top:93px;width:284px}.whole:not(.full) #prev{left:600px}.whole:not(.full) #play{left:658px}.whole:not(.full) #next{left:730px}.whole:not(.full) #muteBtn{left:798px}.whole:not(.full) #main{left:834px;width:142px}
-.whole:not(.full).tall #hero{top:-26px;width:352px;height:234px}.whole:not(.full).tall #hint{left:126px;top:96px}
+.whole:not(.full).tall #hero{top:12px;width:286px;height:161px}.whole:not(.full).tall #hint{left:100px;top:50px}
 .whole:not(.full).tall #title{left:318px;top:2px;width:390px;height:38px;line-height:38px;font-size:28px}.whole:not(.full).tall #artist{left:318px;top:41px;width:350px;font-size:17px}.whole:not(.full).tall #eq{left:684px;top:43px}.whole:not(.full).tall #sung{left:318px;top:67px;width:390px;height:26px;line-height:26px;font-size:17px}.whole:not(.full).tall #sung.long{font-size:14px}
 .whole:not(.full).tall #prog{left:318px;top:101px;width:390px}.whole:not(.full).tall #prev{left:306px;top:134px}.whole:not(.full).tall #play{left:366px;top:130px}.whole:not(.full).tall #next{left:434px;top:134px}.whole:not(.full).tall #muteBtn{left:512px;top:140px}.whole:not(.full).tall #main{left:548px;top:140px;width:174px}
+
+.whole:not(.full) .sq #hero{width:150px}.whole:not(.full) .sq #hint{left:30px}.whole:not(.full) .sq #title{left:186px;width:398px}.whole:not(.full) .sq #artist{left:186px;width:364px}.whole:not(.full) .sq #sung{left:186px;width:398px}.whole:not(.full) .sq #prog{left:186px;width:398px}
+.whole:not(.full).tall .sq #hero{top:4px;width:190px;height:190px}.whole:not(.full).tall .sq #hint{left:48px;top:60px}.whole:not(.full).tall .sq #title{left:222px;width:486px}.whole:not(.full).tall .sq #artist{left:222px;width:450px}.whole:not(.full).tall .sq #sung{left:222px;width:486px}.whole:not(.full).tall .sq #prog{left:222px;width:486px}.whole:not(.full).tall .sq #prev{left:210px}.whole:not(.full).tall .sq #play{left:270px}.whole:not(.full).tall .sq #next{left:338px}.whole:not(.full).tall .sq #muteBtn{left:424px}.whole:not(.full).tall .sq #main{left:460px;width:262px}
 
 /* A QUIET MIXER: slim lines in a soft colour of the song. Handle and number come with the finger. What is silent steps back. */
 .row .mb,.row .nm,.row .tr{transition:opacity .6s}.row .pc{visibility:hidden}.row.held .pc,.row.off .pc{visibility:visible}.row .nm{right:20px}.row.held .nm,.row.off .nm{right:64px}
@@ -990,9 +994,10 @@ function lampDraw(){var T=theme(),k=wall?wall+(T.light?'&light=1':''):'',old=$('
  function got(){if(--left||flowK!==k)return;for(i=0;i<2;i++)e.children[i].style.backgroundImage='url("'+p[i].src+'")';bloom(e,old);}
  for(i=0;i<2;i++){p[i]=new Image();p[i].onload=p[i].onerror=got;p[i].src=base+'art?flow='+k+'&n='+i;}}
 /* a new song: its colours pour out of the cover, and everything they pass moves a little */
-function bloom(e,old){var t=e.style,o=old.style,a=spot($('art')),x=a.x+a.w/2,y=a.y+a.h/2,W=tall?384:512,H=tall?502:374;clearTimeout(bloomT);t.transition='none';t.opacity=0;t.webkitTransform=t.transform=amb||full||!ready?'none':'translate3d('+(x-W)+'px,'+(y-H)+'px,0) scale(.16)';e.offsetWidth;
+var bloomFor='';
+function bloom(e,old){var song=st&&st.now?st.now.title+'|'+st.now.artist:'',same=song&&song===bloomFor;bloomFor=song;var t=e.style,o=old.style,a=spot($('art')),x=a.x+a.w/2,y=a.y+a.h/2,W=tall?384:512,H=tall?502:374;clearTimeout(bloomT);t.transition='none';t.opacity=0;t.webkitTransform=t.transform=same||amb||full||!ready?'none':'translate3d('+(x-W)+'px,'+(y-H)+'px,0) scale(.16)';e.offsetWidth;
  t.transition='transform 2.4s cubic-bezier(.22,.7,.25,1),opacity 1.3s ease-out';t.opacity=1;t.webkitTransform=t.transform='none';o.transition='opacity 2.2s ease-in-out .3s';o.opacity=0;
- bloomT=setTimeout(function(){t.transition='';old.children[0].style.backgroundImage=old.children[1].style.backgroundImage='';},2700);if(amb||full||!ready)return;wave(x,y);setTimeout(frdHop,120);}
+ bloomT=setTimeout(function(){t.transition='';old.children[0].style.backgroundImage=old.children[1].style.backgroundImage='';},2700);if(same||amb||full||!ready)return;wave(x,y);setTimeout(frdHop,120);}
 var waveT=0,waving=[];
 function waveEnd(){clearTimeout(waveT);waving.forEach(function(e){e.style.webkitAnimation=e.style.animation='';});waving=[];}
 function wave(x,y){waveEnd();if(!ready||full||amb||failed||fx.indexOf('Big')>=0)return;
@@ -1515,7 +1520,7 @@ function rail(){railTimer=0;if(!news.length)return;var box=$('news'),W=box.offse
 
 /* playing screen */
 function time(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x;}
-var artAt=0,artId=null,nowAt=0,frames=0,videoOn=false,lastFrame=0,run=0;
+var artSq=true,artAt=0,artId=null,nowAt=0,frames=0,videoOn=false,lastFrame=0,run=0;
 /* SOFT: one light colour out of the cover for lines and lyrics; without a song the accent colour. Deep instead of light on light themes. */
 var softRgb=null;
 function softDraw(){var T=theme(),c=softRgb,m,k,o,a=(T.light?DEEP:ACCENTS)[look.accent]||(T.light?DEEP:ACCENTS)[T.accent];if(c){m=Math.max(c[0],c[1],c[2],1);k=(T.light?112:226)/m;o='rgb('+c.map(function(v){v*=k;return Math.round(T.light?v:v*.48+244*.52);}).join()+')';}else o=a[T.light?0:1];
@@ -1534,10 +1539,10 @@ function drawNow(){
  draw($('play'),n&&n.playing?'playing':'paused');flag($('dock'),'play',n&&n.playing);
  var id=n?n.art:'';if(id!==artId){artId=id;
   if(!id){$('art').style.opacity=$('art1').style.opacity=0;wall='';softRgb=null;softDraw();setTint('');}
-  else{var i=new Image();i.onload=function(){if(artId!==id)return;artAt=1-artAt;var a=$(artAt?'art1':'art'),b=$(artAt?'art':'art1');a.style.backgroundImage='url("'+i.src+'")';a.style.opacity=1;b.style.opacity=0;tint(i);};i.src=base+'art?'+id;}}
+  else{var i=new Image();i.onload=function(){if(artId!==id)return;artAt=1-artAt;var a=$(artAt?'art1':'art'),b=$(artAt?'art':'art1');a.style.backgroundImage='url("'+i.src+'")';a.style.opacity=1;b.style.opacity=0;artSq=i.naturalWidth<i.naturalHeight*1.25;flag($('dock'),'sq',artSq&&!videoOn);tint(i);};i.src=base+'art?'+id;}}
  nowAt=Date.now();tick();
  $('vidBtn').style.display=st.video?'':'none';put($('vidBtn'),wantVideo?'Show cover':'Show video');
- var on=st.video&&wantVideo;if(on&&!videoOn){videoOn=true;run++;frame(0,run);}else if(!on&&videoOn){videoOn=false;hideVideo();}
+ var on=st.video&&wantVideo;if(on&&!videoOn){videoOn=true;run++;frame(0,run);}else if(!on&&videoOn){videoOn=false;hideVideo();}flag($('dock'),'sq',!videoOn&&(artSq||!artId));
 }
 function hideVideo(){$('v0').style.opacity=$('v1').style.opacity=0;}
 /* two images take turns, so a new picture only shows once it has fully arrived */

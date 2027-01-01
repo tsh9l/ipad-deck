@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 KEY_LOCK = Lock()
 
 
@@ -751,7 +751,7 @@ class NowPlaying(threading.Thread):
 
     def __init__(self):
         super().__init__(daemon=True)
-        self.info, self.art, self.error, self.hurry = None, None, None, 0
+        self.info, self.art, self.error, self.hurry, self.sharp, self.tried = None, None, None, 0, None, None
         self.loop = self.session = None
         self.start()
 
@@ -786,6 +786,7 @@ class NowPlaying(threading.Thread):
                     if covers and time.time() >= covers[0]:  # browsers often deliver the cover late
                         covers.pop(0)
                         self.art = await self.cover(props.thumbnail) or self.art
+                    self.sharpen(key)
                     t = session.get_timeline_properties()
                     art = self.art
                     self.info = {"title": props.title, "artist": props.artist, "playing": bool(playing),
@@ -798,6 +799,28 @@ class NowPlaying(threading.Thread):
                     self.error = str(e)
                     print("Song info:", e)
             await asyncio.sleep(0.05 if time.time() < self.hurry else 0.25)
+
+    def sharpen(self, key):
+        """Windows gives small covers, often 120 pixels. YouTube Music's own page knows where the large one is."""
+        if self.sharp and self.sharp[0] == key:
+            self.art = self.sharp[1]
+            return
+        found = getattr(globals().get("MUSIC"), "cover", None)  # the add-on may not be there
+        if not found or found["title"] != key[0] or self.tried == (key, found["url"]):
+            return
+        self.tried = (key, found["url"])
+
+        def fetch():
+            try:
+                import io
+                from PIL import Image
+                data = get_picture(found["url"], 544)[0]
+                with Image.open(io.BytesIO(data)) as image:
+                    if min(image.size) >= 160:
+                        self.sharp = (key, data)
+            except Exception as e:
+                print("Large cover:", type(e).__name__, e)
+        threading.Thread(target=fetch, daemon=True).start()
 
     async def cover(self, reference):
         if not reference:
@@ -872,7 +895,7 @@ class Music:
     def __init__(self):
         self.cond, self.jobs, self.count, self.cache = threading.Condition(), {}, 0, {}
         self.session, self.seen_at, self.waiting = None, 0, 0
-        self.volume, self.want, self.set_at = None, None, 0
+        self.volume, self.want, self.set_at, self.cover = None, None, 0, None
 
     def here(self):
         return self.waiting > 0 or time.time() - self.seen_at < 4
@@ -896,6 +919,10 @@ class Music:
             if "volume" in data:
                 if session == self.session and time.time() - self.set_at > 1:
                     self.volume = {"v": max(0.0, min(1.0, float(data["volume"]["v"]))), "m": bool(data["volume"]["m"])}
+                return {}
+            if "cover" in data:
+                if session == self.session:
+                    self.cover = {k: str(data["cover"].get(k) or "")[:600] for k in ("title", "url")}
                 return {}
             answer = data.get("answer")
             if answer and answer.get("id") in self.jobs:
@@ -1301,20 +1328,21 @@ def wallpaper(art):
 PICTURES = {}
 
 
-def get_picture(url):
+def get_picture(url, size=160):
     """Fetches cover art for the iPad as JPEG. Only from Google's picture servers."""
     if not re.match(r"https://(lh3\.googleusercontent\.com|yt3\.(ggpht|googleusercontent)\.com|"
                     r"i\.ytimg\.com|www\.gstatic\.com)/", url):
         raise ValueError("not a cover picture")
-    if url not in PICTURES:
-        small = re.sub(r"=[wsh]\d+[^/]*$", "=w160-h160-l80-rj", url)
+    name, url = (url, size), url
+    if name not in PICTURES:
+        small = re.sub(r"=[wsh]\d+[^/]*$", "=w%d-h%d-l85-rj" % (size, size), url)
         with urllib.request.urlopen(urllib.request.Request(small, headers={"Accept": "image/jpeg,image/png"}),
                                     timeout=8) as answer:
             data, kind = answer.read(2000000), answer.headers.get_content_type()
         if len(PICTURES) > 500:
             PICTURES.clear()
-        PICTURES[url] = (data, kind if kind.startswith("image/") else "image/jpeg")
-    return PICTURES[url]
+        PICTURES[name] = (data, kind if kind.startswith("image/") else "image/jpeg")
+    return PICTURES[name]
 
 
 # ------------------------------------------------------------- notifications

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "iPad Deck",
-  "version": "2.3",
+  "version": "2.4",
   "description": "Shows YouTube video and YouTube Music on iPad Deck. Talks to this PC only.",
   "host_permissions": [
     "http://127.0.0.1:8765/*",

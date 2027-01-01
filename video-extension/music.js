@@ -101,6 +101,7 @@ const send = message => new Promise(done => {
 navigator.locks.request("ipad-deck", async () => {
   let answer;
   document.addEventListener("ipad-deck-level", e => { if (chrome.runtime?.id) send({volume: JSON.parse(e.detail)}); });
+  document.addEventListener("ipad-deck-cover", e => { if (chrome.runtime?.id) send({cover: JSON.parse(e.detail)}); });
   while (chrome.runtime?.id) {
     const job = await send({answer});
     answer = undefined;

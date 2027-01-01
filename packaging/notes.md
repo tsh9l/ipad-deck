@@ -1,7 +1,11 @@
-A new look for everything on top of the scene.
+A sharp cover that nothing hides.
+
+**Changed in 2.0.1**
+- **Whole and crisp:** the cover no longer fades into the grass. It stands in front as a card with clean edges, square for an album and wide for a video.
+- **Full-size picture:** Windows often passes on a cover of only 120 pixels. With YouTube Music, the browser add-on now tells the deck where the large one is. **Restart Chrome once after updating**, so it loads the new add-on.
 
 **New in 2.0**
-- **The song is the star:** the cover grows into the corner of the screen and melts into the land. The title is larger, and the line being sung stands under it when the lyrics are known.
+- **The song is the star:** the cover and the title are larger, and the line being sung stands under it when the lyrics are known.
 - **A quiet mixer:** slim lines in a soft colour of the song. The handle and the number come when you touch one. Apps that are silent step back.
 - **One icon family:** open windows, shortcuts and the mixer all sit on the same glass, in the same size and shape. They give way softly when pressed.
 - **One sky:** the hour and the weather colour the whole deck, warm at sunset, deep blue with a few stars at night.
