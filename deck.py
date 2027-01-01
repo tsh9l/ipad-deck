@@ -1906,7 +1906,7 @@ class Window:
     # Windows closes every window when the PC shuts down, restarts or signs out. That is not the X: nothing may stop it.
     def ask_to_end(self, _, event):
         """Runs right after closing(), which cannot tell the two apart, and has the last word."""
-        self.ending = str(event.CloseReason) in ("WindowsShutDown", "TaskManagerClosing")
+        self.ending = str(event.CloseReason) == "WindowsShutDown"
         if self.ending:
             event.Cancel = False
 
