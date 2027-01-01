@@ -1,4 +1,8 @@
-The music stage, and a smoother deck on old iPads.
+A better balanced portrait.
+
+**Changed in 2.1.1**
+- **The player in portrait:** the controls stand beside the song again, and the song's line and the volume each have their own row. Nothing touches the bottom edge.
+- **The music stage in portrait:** everything is centred on one line, with room between the cover and the title, and the shortcuts close below the controls.
 
 **New in 2.1**
 - **The music stage:** tap the cover. The song takes the middle of the screen, with large lyrics, the controls and your shortcuts in one row. Tap the cover again for full screen, or **Back to deck** to return. The deck itself stays as it was.
