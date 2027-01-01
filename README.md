@@ -118,7 +118,7 @@ Safari on iOS 9 is the limit for `page.html`: plain ES5 JavaScript only, with no
 
 A new device can't do anything until someone at the PC allows it. An allowed device can control the PC, so only say yes to your own. Remove a device on the **Devices** page and it has to ask again.
 
-- Lyrics come from [LRCLIB](https://lrclib.net), a free library. While the big view shows a song, the PC sends it that song's title and artist. Turn this off under **Look**.
+- Lyrics come from [LRCLIB](https://lrclib.net), a free library. While a song plays, the PC sends it that song's title and artist. Turn this off under **Look**.
 - The beat comes from how loud the PC is, never from the sound itself, and stays on the PC.
 - When a game opens, the banner grows into a playground: your stats are islands the pet jumps between, and it reacts to your match.
 - While a game is open, the switch in the corner of the deck goes between the game layout and your normal deck.

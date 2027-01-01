@@ -18,7 +18,7 @@ svg .f{fill:currentColor}
 .p{position:absolute}
 .on{opacity:.72!important}
 .sc span,.sc .ic,.app .ic,.k svg{transition:transform .14s}
-.on span,.on .ic,.on.k svg{transform:scale(.86)}
+.on span,.on .ic,.on.k svg{transform:scale(.91)}.on span,.on .ic{opacity:.8}
 /* MOTION: only opacity and transform, which the old iPad draws smoothly */
 .t0{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .9s}
 #stage{opacity:0;transition:opacity .4s}#stage.ready{opacity:1}
@@ -155,8 +155,9 @@ button,.fade{transition:opacity .18s}
 #paneA{left:24px;top:156px;width:552px;height:130px}#paneS{left:24px;top:298px;width:552px;height:280px}#paneC{left:590px;top:18px;width:410px;height:560px}
 #apps{left:24px;top:162px;width:552px;height:124px}
 .app{position:absolute;left:0;top:0;height:118px;font-size:14px;line-height:20px}
-.ic{width:76px;height:76px;margin:0 auto 12px;border-radius:18px;background-size:contain;background-position:center;background-repeat:no-repeat}
-.ic.none{background-color:rgba(255,255,255,.13);line-height:76px;font-size:32px}
+/* ONE FAMILY: every icon sits on the same piece of glass, symbols and logos alike */
+.ic{width:72px;height:72px;margin:2px auto 14px;border-radius:22px;background-color:rgba(255,255,255,.1);background-size:70% auto;background-position:center;background-repeat:no-repeat;border:1px solid rgba(255,255,255,.1);box-shadow:0 5px 12px rgba(0,0,0,.14)}
+.ic.none{line-height:70px;font-size:30px}
 /* .app is one open window; .cur is the one in front on the PC */
 ::-webkit-scrollbar{display:none}
 #apps{overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch}
@@ -167,7 +168,7 @@ button,.fade{transition:opacity .18s}
 #apps p{position:absolute;left:14px;right:14px;top:44px;font-size:17px;opacity:.75;text-align:center}
 #short{left:30px;top:317px;width:540px;height:240px}
 .sc{position:absolute;height:112px;font-size:14px}.sc .cut,.app .t{color:rgba(246,244,239,.82)}.app.cur .t{color:#f6f4ef}
-.sc span{display:block;width:60px;height:60px;margin:3px auto 12px;padding:12px;border-radius:19px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.07);background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.035));color:#d6d9df}
+.sc span{display:block;width:64px;height:64px;margin:1px auto 10px;padding:14px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.1);box-shadow:0 5px 12px rgba(0,0,0,.14);color:#d6d9df}
 .sc svg{width:34px;height:34px;stroke-width:1.7}
 .sc svg .f{stroke:none}.sc svg .d{fill:currentColor;stroke:none;opacity:.42}.sc svg .l{opacity:.7}.sc svg .x{fill:#24262c;stroke:none}
 /* tint of each symbol, by icon name */
@@ -175,9 +176,9 @@ button,.fade{transition:opacity .18s}
 .c-globe,.c-mail,.c-code,.c-settings{color:#a9c3dd!important}.c-star,.c-bulb,.c-home{color:#e9cc94!important}.c-heart{color:#e8a29a!important}.c-calendar,.c-clipboard{color:#9fcfc4!important}.c-book,.c-keyboard{color:#bdb2e2!important}.c-work{color:#e8b48e!important}
 .c-desktop{color:#a9c3dd!important}.c-folder{color:#e9cc94!important}.c-chart{color:#a9cfae!important}
 .c-lock{color:#c9d0dc!important}.c-download{color:#e8b48e!important}.c-play{color:#e8a29a!important}.c-gamepad{color:#aebbe6!important}.c-speaker{color:#e0b2cb!important}
-.sc .ic{width:66px;height:66px;margin:0 auto 9px;border-radius:17px}
-.sc .ic.none{line-height:66px;font-size:26px}
-.sc .em{padding:0;font-size:28px;line-height:60px}
+.sc .ic{width:64px;height:64px;margin:1px auto 10px;border-radius:20px}
+.sc .ic.none{line-height:62px;font-size:26px}
+.sc .em{padding:0;font-size:28px;line-height:62px}
 
 /* the card on the right: mixer or YouTube Music, swapped with the two tabs */
 #card{left:604px;top:32px;width:382px;height:536px}
@@ -205,9 +206,9 @@ button,.fade{transition:opacity .18s}
 #more{right:18px;top:466px;width:80px;height:28px;font-size:15px;text-align:right}
 .row{position:absolute;left:0;top:0;height:74px}
 .row .mb{position:absolute;left:0;top:10px;width:52px;height:52px}
-.row .ic{width:46px;height:46px;margin:3px;border-radius:11px}
-.row .ic.none{line-height:46px;font-size:20px}
-.row .gl{width:46px;height:46px;margin:3px;padding:8px;border-radius:13px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.035));color:#a9c3dd}
+.row .ic{width:46px;height:46px;margin:3px;border-radius:15px;box-shadow:none}
+.row .ic.none{line-height:44px;font-size:20px}
+.row .gl{width:46px;height:46px;margin:3px;padding:8px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.1);color:#a9c3dd}
 .row .gl .f{stroke:none}.row .gl .d{fill:currentColor;stroke:none;opacity:.42}.row .gl .x{fill:#24262c;stroke:none}
 .row .nm{position:absolute;left:66px;right:64px;top:8px;font-size:16px;line-height:22px}
 .row .pc{position:absolute;right:0;top:8px;font-size:15px;line-height:22px;opacity:.75}
@@ -339,7 +340,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .tall.big #paneS{top:150px;height:360px}.tall.big #short{top:166px;height:330px}
 .big .sc{height:128px;font-size:15px}
 .big .sc span{width:84px;height:84px;margin:2px auto 9px;padding:18px;border-radius:25px}.big .sc svg{width:46px;height:46px}
-.big .sc .ic{width:86px;height:86px;margin:1px auto 8px;border-radius:22px}.big .sc .ic.none{line-height:86px;font-size:34px}
+.big .sc .ic{width:84px;height:84px;margin:2px auto 9px;border-radius:25px}.big .sc .ic.none{line-height:82px;font-size:34px}
 .big .sc .em{padding:0;font-size:42px;line-height:82px}.big .sc .bd{margin-left:26px}
 
 /* THE DAY. Each day of the week has scenery, a way of walking and something to do. */
@@ -477,7 +478,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 /* large shortcuts have no app row, so there the card is a slim bar above them */
 .big #paneG{left:24px;width:552px;height:56px}.big.left #paneG{left:448px}.tall.big #paneG{left:24px;width:720px;height:56px}.big #gTime{left:24px;top:12px;width:auto}.big #gTag{left:104px;top:20px;width:auto}.big #duo{top:164px}.tall.big #duo{top:158px}.big.game #duo{top:170px}.tall.big.game #duo{top:164px}
 .big.hasGame #paneS{top:222px;height:356px}.big.hasGame #short{top:228px;height:344px}.tall.big.hasGame #paneS{top:216px;height:294px}.tall.big.hasGame #short{top:222px;height:284px}
-.hasGame:not(.tall) #short.tight .sc span{width:70px;height:70px;padding:14px;margin:2px auto 7px;border-radius:21px}.hasGame:not(.tall) #short.tight .sc svg{width:40px;height:40px}.hasGame:not(.tall) #short.tight .sc .ic{width:72px;height:72px;margin:1px auto 6px;border-radius:19px}.hasGame:not(.tall) #short.tight .sc .em{padding:0;font-size:35px;line-height:68px}
+.hasGame:not(.tall) #short.tight .sc span{width:70px;height:70px;padding:14px;margin:2px auto 7px;border-radius:21px}.hasGame:not(.tall) #short.tight .sc svg{width:40px;height:40px}.hasGame:not(.tall) #short.tight .sc .ic{width:70px;height:70px;margin:2px auto 7px;border-radius:21px}.hasGame:not(.tall) #short.tight .sc .em{padding:0;font-size:35px;line-height:68px}
 /* in the normal deck the switch has a small card of its own, at the end of the app row */
 #paneG{display:none;left:440px;top:156px;width:136px;height:130px}.hasGame #paneG{display:block}.game #paneG,.full #paneG,.amb #paneG{display:none!important}
 .hasGame #paneA{width:404px}.hasGame #apps{width:402px}.tall #paneG{left:608px;top:150px;height:126px}.tall.hasGame #paneA{width:572px}.tall.hasGame #apps{width:570px}.left #paneG{left:864px}
@@ -558,21 +559,46 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 #far .wetd{width:1px;height:16px;background:rgba(200,222,240,.32);animation:pours 1.15s linear infinite}@keyframes pours{from{transform:translate3d(0,110px,0)}to{transform:translate3d(-24px,760px,0)}}
 #frd{display:none;top:0;pointer-events:none;-webkit-transform-origin:28px 35px;transform-origin:28px 35px}.whole #frd{display:block}.full #frd,.amb #frd{display:none!important}.backBig #frd{animation:none}
 #frd b{transform:none;transition:transform .4s}.tall #frd b{transform:scale(.86)}#frd.out b{transform:scale(.72)}.tall #frd.out b{transform:scale(.68)}
-.sc.tapped .ic,.sc.tapped span,.app.tapped .ic{animation:pip .42s ease-out}@keyframes pip{0%{transform:scale(1.04,.92)}42%{transform:translate3d(0,-9px,0) scale(.98,1.03)}80%{transform:translate3d(0,0,0) scale(1.03,.97)}100%{transform:none}}
+.sc.tapped .ic,.sc.tapped span,.app.tapped .ic{animation:pip .42s ease-out}@keyframes pip{0%{transform:scale(.91)}55%{transform:scale(1.035)}100%{transform:none}}
 
 /* PORTRAIT, joined: fewer things at once and room between them. Open windows are a row of icons, the mixer shows four,
    and the ridge has a strip of its own. The numbers in airy() places follow these. */
-.whole.tall #paneA{top:148px;height:92px}.whole.tall #apps{top:152px;height:88px}.whole.tall .app{height:88px}.whole.tall .app .ic{width:54px;height:54px;border-radius:14px}.whole.tall .app .ic.none{line-height:54px;font-size:22px}
+.whole.tall #paneA{top:148px;height:92px}.whole.tall #apps{top:152px;height:88px}.whole.tall .app{height:88px}.whole.tall .app .ic{width:56px;height:56px;border-radius:18px}.whole.tall .app .ic.none{line-height:54px;font-size:22px}
 .whole.tall .app .t{color:transparent!important;height:0;overflow:visible}.whole.tall .app .t:after{top:67px}.whole.tall #apps p{top:30px}
 .whole.tall #paneS{top:250px;height:212px}.whole.tall #short{top:254px;height:206px}.whole.tall #paneS:after{display:none}
 .whole.tall #paneC{top:478px;height:236px}.whole.tall #paneC:after{left:52px;right:52px;top:-4px}.whole.tall #card{left:46px;top:494px;width:676px;height:206px}.whole.tall #mix{top:52px}.whole.tall #more{top:-45px}.whole.tall #eqOpen{top:-54px}.whole.tall #bar{width:376px}
 .whole.tall .eq{height:72px}.whole.tall .eq svg{top:6px;height:32px}.whole.tall #tune{top:54px}.whole.tall #pc{top:56px}
 .whole.tall #match{top:148px;height:320px}.whole.tall #mName{left:46px;top:26px}.whole.tall #mTime,.whole.tall #match.bare #mTime{top:30px}.whole.tall #mStats{top:134px}.whole.tall #mBtns{bottom:2px;height:104px}.whole.tall #match.bare #mTime{top:58px}
-.whole.tall.big #mBtns .sc{height:104px;font-size:14px}.whole.tall.big #mBtns .sc span{width:60px;height:60px;margin:3px auto 10px;padding:12px;border-radius:19px}.whole.tall.big #mBtns .sc svg{width:34px;height:34px}.whole.tall.big #mBtns .sc .ic{width:62px;height:62px;margin:2px auto 9px;border-radius:17px}.whole.tall.big #mBtns .sc .em{padding:0;font-size:28px;line-height:58px}
+.whole.tall.big #mBtns .sc{height:104px;font-size:14px}.whole.tall.big #mBtns .sc span{width:60px;height:60px;margin:3px auto 10px;padding:12px;border-radius:19px}.whole.tall.big #mBtns .sc svg{width:34px;height:34px}.whole.tall.big #mBtns .sc .ic{width:60px;height:60px;margin:3px auto 10px;border-radius:19px}.whole.tall.big #mBtns .sc .em{padding:0;font-size:28px;line-height:58px}
 .whole.tall #paneG{height:92px}.whole.tall #duo{left:602px}.whole.tall.hasGame:not(.game):not(.big) #duo{top:158px}.whole.tall:not(.big) #paneG{left:584px}.whole.tall:not(.big) #gTime{top:54px;font-size:20px;line-height:26px}.whole.tall:not(.big) #gTag{display:none}.whole.tall.hasGame #paneA{width:548px}.whole.tall.hasGame #apps{width:546px}.whole.tall #paneG:after{display:none}
 .whole.tall.big #paneS{top:150px;height:312px}.whole.tall.big #short{top:158px;height:304px}.whole.tall.big.hasGame #paneS{top:212px;height:250px}.whole.tall.big.hasGame #short{top:216px;height:248px}.whole.tall.big #paneG{height:56px}
-.whole.tall.big.hasGame #short .sc{height:118px}.whole.tall.big.hasGame #short .sc span{width:76px;height:76px;margin:2px auto 8px;padding:16px}.whole.tall.big.hasGame #short .sc svg{width:42px;height:42px}.whole.tall.big.hasGame #short .sc .ic{width:78px;height:78px;margin:1px auto 7px}
+.whole.tall.big.hasGame #short .sc{height:118px}.whole.tall.big.hasGame #short .sc span{width:76px;height:76px;margin:2px auto 8px;padding:16px}.whole.tall.big.hasGame #short .sc svg{width:42px;height:42px}.whole.tall.big.hasGame #short .sc .ic{width:76px;height:76px;margin:2px auto 8px}
 .tall #ridge{top:726px;height:278px}
+
+/* THE SONG IS THE STAR: with joined cards the cover grows into the corner of the screen and melts into the land. The words
+   are larger, and the line being sung stands under them. Full screen keeps its own places. */
+.whole:not(.full) #hero{left:-24px;top:-22px;width:330px;height:178px;border-radius:0;background:none;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='h'%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='.7' stop-color='%23fff' stop-opacity='.72'/%3E%3Cstop offset='.87' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.14' stop-color='%23fff' stop-opacity='.24'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='.42' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23h)' mask='url(%23m)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='h'%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='.7' stop-color='%23fff' stop-opacity='.72'/%3E%3Cstop offset='.87' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.14' stop-color='%23fff' stop-opacity='.24'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='.42' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23h)' mask='url(%23m)'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.whole:not(.full) #dock{border:0}
+.whole:not(.full) #hint{left:112px;top:62px;opacity:.5}
+.whole:not(.full) #title{left:300px;top:4px;width:284px;height:34px;line-height:34px;font-size:25px}.whole:not(.full) #artist{left:300px;top:38px;width:250px;height:22px;font-size:16px}.whole:not(.full) #eq{left:560px;top:40px}
+#sung{display:none;left:300px;top:62px;width:284px;height:24px;line-height:24px;font-size:16px;font-weight:500;opacity:0}#sung.long{font-size:13px}#sung.in{opacity:.95;animation:sung .36s ease-out}@keyframes sung{from{opacity:0;transform:translate3d(0,7px,0)}}
+.whole:not(.full) #sung{display:block}.whole:not(.full) #title,.whole:not(.full) #artist,.whole:not(.full) #eq{-webkit-transform:translate3d(0,13px,0);transform:translate3d(0,13px,0);transition:transform .45s ease-out,opacity .17s}.whole:not(.full) .sung #title,.whole:not(.full) .sung #artist,.whole:not(.full) .sung #eq{-webkit-transform:none;transform:none}
+.whole:not(.full) #prog{left:300px;top:93px;width:284px}.whole:not(.full) #prev{left:600px}.whole:not(.full) #play{left:658px}.whole:not(.full) #next{left:730px}.whole:not(.full) #muteBtn{left:798px}.whole:not(.full) #main{left:834px;width:142px}
+.whole:not(.full).tall #hero{top:-26px;width:352px;height:234px}.whole:not(.full).tall #hint{left:126px;top:96px}
+.whole:not(.full).tall #title{left:318px;top:2px;width:390px;height:38px;line-height:38px;font-size:28px}.whole:not(.full).tall #artist{left:318px;top:41px;width:350px;font-size:17px}.whole:not(.full).tall #eq{left:684px;top:43px}.whole:not(.full).tall #sung{left:318px;top:67px;width:390px;height:26px;line-height:26px;font-size:17px}.whole:not(.full).tall #sung.long{font-size:14px}
+.whole:not(.full).tall #prog{left:318px;top:101px;width:390px}.whole:not(.full).tall #prev{left:306px;top:134px}.whole:not(.full).tall #play{left:366px;top:130px}.whole:not(.full).tall #next{left:434px;top:134px}.whole:not(.full).tall #muteBtn{left:512px;top:140px}.whole:not(.full).tall #main{left:548px;top:140px;width:174px}
+
+/* A QUIET MIXER: slim lines in a soft colour of the song. Handle and number come with the finger. What is silent steps back. */
+.row .mb,.row .nm,.row .tr{transition:opacity .6s}.row .pc{visibility:hidden}.row.held .pc,.row.off .pc{visibility:visible}.row .nm{right:20px}.row.held .nm,.row.off .nm{right:64px}
+.row.still .mb,.row.still .nm{opacity:.52}.row.still .tr{opacity:.5}.row.held .mb,.row.held .nm,.row.held .tr{opacity:1}.row.off .mb{opacity:.35}
+#stage:not(.full) .slider .tr{top:22px;height:4px}#stage:not(.full) .slider .tr i{height:4px;transition:background-color 1.2s}#stage:not(.full) .slider .tr b{top:-9px;opacity:0;-webkit-transform:scale(.3);transform:scale(.3);transition:transform .22s cubic-bezier(.2,.8,.3,1),opacity .22s}#stage:not(.full) .slider.held .tr b{opacity:1;-webkit-transform:none;transform:none}
+
+/* ONE SKY: the hour and the weather lie over the whole deck, softly enough for the song to come through */
+#mood,#mstars{left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity 1.6s}#mstars{background-repeat:no-repeat}
+
+/* A CALM TOP: a smaller bubble, clear of the words above, and news that waits for a tap */
+#say{top:57px;height:21px;padding:0 9px;border-radius:11px;font-size:12px;line-height:21px;background:rgba(255,255,255,.9)}
+.whole:not(.amb) #news{opacity:.6;transition:opacity .4s}.whole:not(.amb) #news small{opacity:0;transition:opacity .4s}.whole:not(.amb) #news b{font-weight:500}.whole:not(.amb) #news.loud{opacity:1}.whole:not(.amb) #news.loud small{opacity:.7}
 
 /* the microphone button is red with a line through it while you are muted */
 .sc.muted span{position:relative;background:#c8463d!important;border-color:rgba(255,255,255,.18)!important;box-shadow:none}.sc.muted .c-mic{color:#fff!important}.sc.muted span:after{content:'';position:absolute;left:50%;top:18%;width:3px;height:64%;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #c8463d;transform:rotate(-42deg)}.sc.muted .cut{font-weight:600}
@@ -609,7 +635,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .whole.tall.play #mStats div{top:214px}.whole.tall.play #mStats div+div{top:200px}.whole.tall.play #mStats div+div+div{top:214px}
 .play #mBtns{top:434px!important;bottom:auto!important;height:94px!important;pointer-events:auto}.whole.play:not(.tall) #mStats div{top:278px}.whole.play:not(.tall) #mStats div+div{top:250px}.whole.play:not(.tall) #mStats div+div+div{top:278px}.whole.play:not(.tall) #mBtns{top:417px!important}.whole.play:not(.tall) #mTime{top:70px!important}.whole.play:not(.tall) #mName{top:171px!important}
 .tall.play #mBtns{top:372px!important}.whole.tall.play #mBtns{top:330px!important}.whole.tall.play #mTime{top:42px!important}.whole.tall.play #mName{top:138px!important}
-#stage.play #mBtns .sc{height:92px;font-size:14px;color:#fff}#stage.play #mBtns .cut{color:rgba(255,255,255,.9)}#stage.play #mBtns .sc span{width:58px;height:58px;margin:3px auto 7px;padding:12px;border-radius:18px;background:rgba(255,255,255,.15)}#stage.play #mBtns .sc.muted span{background:#c8463d}#stage.play #mBtns .sc svg{width:34px;height:34px}#stage.play #mBtns .sc .ic{width:60px;height:60px;margin:2px auto 6px;border-radius:17px}#stage.play #mBtns .sc .em{padding:0;font-size:27px;line-height:56px}
+#stage.play #mBtns .sc{height:92px;font-size:14px;color:#fff}#stage.play #mBtns .cut{color:rgba(255,255,255,.9)}#stage.play #mBtns .sc span{width:58px;height:58px;margin:3px auto 7px;padding:12px;border-radius:18px;background:rgba(255,255,255,.15)}#stage.play #mBtns .sc.muted span{background:#c8463d}#stage.play #mBtns .sc svg{width:34px;height:34px}#stage.play #mBtns .sc .ic{width:58px;height:58px;margin:3px auto 7px;border-radius:18px;background-color:rgba(255,255,255,.15)}#stage.play #mBtns .sc .em{padding:0;font-size:27px;line-height:56px}
 .play #duo{background:rgba(12,22,34,.34)}.play #duo svg{color:#fff}
 /* islands pop up one after another, and drop away again; the one whose number changed gives a little jump */
 @keyframes island{0%{opacity:0;transform:translate3d(0,70px,0) scale(.5)}60%{opacity:1;transform:translate3d(0,-9px,0) scale(1.04)}100%{opacity:1;transform:none}}@keyframes sink{to{opacity:0;transform:translate3d(0,60px,0) scale(.7)}}@keyframes nudge{0%,100%{transform:none}35%{transform:translate3d(0,-8px,0)}70%{transform:translate3d(0,3px,0)}}
@@ -617,7 +643,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 .play.backGame #match{animation:none}.play.backGame #mStats div{animation:sink .24s ease-in both}.play.backGame #mName,.play.backGame #mBtns{animation:fadeOut .16s ease-out both}.play.backGame #mTime{animation:fadeOut .12s .3s ease-out both!important}
 .play.backGame #paneA,.play.backGame #paneS,.play.backGame #apps,.play.backGame #short,.play.backGame #paneG{animation-delay:.34s}
 #mStats div.nudge{animation:nudge .5s ease-out}
-</style><style id="islRow"></style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage"><div id="glow" class="p"><div class="fl" id="fl0"><i></i><i></i></div><div class="fl" id="fl1"><i></i><i></i></div></div><div id="slab" class="p pane"></div><div id="world" class="p"><div id="melt" class="p"><div id="mSky"></div><div id="mid"></div><div id="mLand"></div><div id="mSpill"></div></div><div id="far"></div><div id="ridge" class="p"></div></div><div id="frd" class="p kid"><s><b><i></i></b></s></div>
+</style><style id="islRow"></style><style id="palRow"></style><style id="beatCss"></style><style id="accent"></style><style id="soft"></style><style id="hide"></style></head><body><div class="t0" id="t0"></div><div class="t0" id="t1"></div><div id="shade"></div><div id="stage"><div id="glow" class="p"><div class="fl" id="fl0"><i></i><i></i></div><div class="fl" id="fl1"><i></i><i></i></div></div><div id="slab" class="p pane"></div><div id="world" class="p"><div id="mood" class="p"></div><div id="mstars" class="p"></div><div id="melt" class="p"><div id="mSky"></div><div id="mid"></div><div id="mLand"></div><div id="mSpill"></div></div><div id="far"></div><div id="ridge" class="p"></div></div><div id="frd" class="p kid"><s><b><i></i></b></s></div>
 
 <div id="top" class="p"><div id="in"><div id="base"></div><div id="sky"></div><div id="pstars"></div><div id="orb" class="p"></div><i class="cl c4"></i><i class="cl c5"></i><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><div id="dim"></div><div class="scn"><div class="soil"></div><div id="land" class="p"></div><div id="trees" class="p"></div><div id="tone" class="p"></div><div id="air" class="p"></div></div><div id="rain" class="p"></div><div id="lit1" class="p lit"></div><div id="lit2" class="p lit"></div><div id="clock" class="p"></div><div id="date" class="p"><b></b><span></span></div><div id="wx" class="p"></div><div id="scn" class="scn"><div id="prop" class="p"></div><div id="fire" class="p"></div><div id="nest" class="p"></div><div id="sail" class="p"></div><div id="kids"></div><div id="pet" class="p"><s><i></i><b id="fly"></b></s></div><div id="hull" class="p"></div><div id="say" class="p"></div></div><div id="rail" class="p"><div id="news" class="p"></div></div></div></div>
 <div id="amb" class="p"><div id="aStars" class="p"></div><div id="aClock" class="p"></div><div id="aDate" class="p"></div><div id="aWx" class="p"></div><div id="aArt" class="p"></div><div id="aSong" class="p"></div><div id="aBy" class="p"></div><div id="aLyr" class="p"><div></div></div><div id="aBar" class="p"><i></i></div><div id="aTip" class="p">Tap here to go back</div><div id="aFocus" class="p"></div></div><div id="paneA" class="p pane"></div><div id="paneS" class="p pane"></div><div id="paneC" class="p pane"></div><div id="apps" class="p"><p id="noWin" class="fade">Programs you open on the PC show here.</p></div><div id="short" class="p"></div>
@@ -634,7 +660,7 @@ em{background:rgba(255,255,255,.1) center/cover no-repeat;border-radius:10px}
 </div>
 <div id="dock" class="p">
  <div id="hero" class="p"><div id="hint"></div><div id="art"></div><div id="art1"></div><img class="vid" id="v0" alt=""><img class="vid" id="v1" alt=""></div>
- <div id="title" class="p cut"></div><div id="artist" class="p cut"></div><div id="eq" class="p"><i></i><i></i><i></i><i></i></div>
+ <div id="title" class="p cut"></div><div id="artist" class="p cut"></div><div id="sung" class="p cut"></div><div id="eq" class="p"><i></i><i></i><i></i><i></i></div>
  <div id="prog" class="p"><span id="pos"></span><div id="line"><div id="fill"><b></b></div></div><span id="dur"></span><div id="hit"></div></div>
  <button class="k" id="prev" aria-label="Previous"></button><button class="k" id="play" aria-label="Play or pause"></button><button class="k" id="next" aria-label="Next"></button>
  <button id="muteBtn" aria-label="Mute"></button><div id="main" class="slider"></div>
@@ -745,7 +771,7 @@ var look={},gold='',ACCENTS={gold:['#e9c08a','#f0cf9c','233,192,138'],coral:['#e
  BACKS={song:'',graphite:'#23262c',ocean:'#173a55',forest:'#1e4436',plum:'#43294f',wine:'#54252f',sand:'#5a4a35'};
 function lookSet(){look=conf.look||{};if(airy()!==wasAiry){wasAiry=airy();mixKey='';eqKey='';}var T=theme(),set=T.light?DEEP:ACCENTS,a=set[look.accent]||set[T.accent],c=T.n+a[0],x;
  if(c!==gold){gold=c;$('accent').textContent=recolor(T,a);}
- x=(look.pet===false?'#pet,#frd,#say,#paw,#kids,#nest,#prop,#fire,#sail,#hull,.lit,#top u{display:none!important}#news{right:96px}#bell,#again{margin-left:42px}':'');$('hide').textContent=x;skin();skyKey='';if(st)sceneSky();
+ x=(look.pet===false?'#pet,#frd,#say,#paw,#kids,#nest,#prop,#fire,#sail,#hull,.lit,#top u{display:none!important}#news{right:96px}#bell,#again{margin-left:42px}':'');$('hide').textContent=x;skin();softDraw();skyKey='';if(st)sceneSky();
  setTint(lastTint);wxKey='';tabs();classes();if(st)wxState();}
 /* full screen is always dark, whatever the theme */
 function skin(){var T=theme();$('accent').disabled=full;if(tintNow.indexOf('url(')<0)$('shade').style.background=full?'':T.shade||(T.light?'none':T.bg?'linear-gradient(rgba(0,0,0,.04),rgba(0,0,0,.28))':'');}
@@ -811,19 +837,20 @@ function press(e,fn){var x=0,y=0,ok=false,t=0;
 /* A slider sends at most one change at a time, always ending on the newest value. */
 function slider(box,id,show){
  box.innerHTML='<div class="tr"><i><b></b></i></div>';
- var track=box.firstChild,bar=track.firstChild,held=false,touched=0,sending=false,pending=null;
+ var track=box.firstChild,bar=track.firstChild,held=false,touched=0,late=0,sending=false,pending=null;
  function draw(v){bar.style.width=(v*100)+'%';show(v);}
  function send(){if(sending||pending===null)return;var v=pending;pending=null;sending=true;
   call('POST','volume?id='+encodeURIComponent(id)+'&v='+v.toFixed(3),function(err){sending=false;touched=Date.now();if(err&&err!=='abort')toast(err);send();});}
+ function finger(on){clearTimeout(late);var w=box.parentNode&&has(box.parentNode,'row')?box.parentNode:null;if(on){flag(box,'held',1);if(w)flag(w,'held',1);}else late=setTimeout(function(){flag(box,'held',0);if(w)flag(w,'held',0);},900);}
  function move(p){var r=track.getBoundingClientRect(),v=(p.clientX-r.left)/r.width;
   v=Math.round(Math.max(0,Math.min(1,v))*100)/100;touched=Date.now();draw(v);pending=v;send();}
- box.addEventListener('touchstart',function(e){e.preventDefault();held=true;move(e.targetTouches[0]);},false);
+ box.addEventListener('touchstart',function(e){e.preventDefault();held=true;finger(true);move(e.targetTouches[0]);},false);
  box.addEventListener('touchmove',function(e){e.preventDefault();move(e.targetTouches[0]);},false);
- box.addEventListener('touchend',function(){held=false;touched=Date.now();},false);
- box.addEventListener('touchcancel',function(){held=false;},false);
- box.addEventListener('mousedown',function(e){held=true;move(e);},false);
+ box.addEventListener('touchend',function(){held=false;finger(false);touched=Date.now();},false);
+ box.addEventListener('touchcancel',function(){held=false;finger(false);},false);
+ box.addEventListener('mousedown',function(e){held=true;finger(true);move(e);},false);
  document.addEventListener('mousemove',function(e){if(held)move(e);},false);
- document.addEventListener('mouseup',function(){held=false;},false);
+ document.addEventListener('mouseup',function(){if(held)finger(false);held=false;},false);
  return {set:function(v){if(!held&&Date.now()-touched>1200)draw(v);}};}
 
 var known={};
@@ -1000,7 +1027,7 @@ function openEq(){setSide(side==='eq'?'mix':'eq');}
 
 /* mixer: one row per app */
 function drawMixer(){
- var m=st.mix,apps=(st.ytm?[{id:'ytmusic',name:'YouTube Music',v:st.ytm.v,m:st.ytm.m}]:[]).concat(m?m.apps:[]),per=airy()?4:6,pages=Math.max(1,Math.ceil(apps.length/per)),i,key='';
+ var m=st.mix,apps=(st.ytm?[{id:'ytmusic',name:'YouTube Music',v:st.ytm.v,m:st.ytm.m,on:!!(st.now&&st.now.playing)}]:[]).concat(m?m.apps:[]),per=airy()?4:6,pages=Math.max(1,Math.ceil(apps.length/per)),i,key='';
  if(mixPage>=pages)mixPage=0;apps=apps.slice(mixPage*per,mixPage*per+per);
  $('more').style.display=pages>1?'':'none';
  $('none').textContent=!m?(st.mixError||''):!m.master?'Windows has no sound output right now.':apps.length?'':'Apps appear here when they play sound.';
@@ -1020,7 +1047,7 @@ function row(a){
  function label(){put(pc,off?'Muted':Math.round(level*100)+'%');flag(c,'off',off);}
  var sl=slider(box,a.id,function(v){level=v;label();});
  tap(mb,function(){off=!off;label();post('mute?id='+encodeURIComponent(a.id)+'&on='+(off?1:0));});
- return {e:c,set:function(n){off=n.m;sl.set(n.v);label();}};}
+ return {e:c,set:function(n){off=n.m;sl.set(n.v);label();flag(c,'still',n.on===false);}};}
 
 /* YouTube Music */
 function setSide(v){var eq=!!(st&&st.peace)&&look.equalizer!==false;if((v==='eq'&&st&&!eq)||(v==='music'&&look.music===false)||(v==='pc'&&look.pc===false))v='mix';side=v;$('card').className='p '+(v==='mix'?'isMix':v==='eq'?'isEq':v==='pc'?'isPc':'isMusic')+(eq?'':' noEq');
@@ -1189,6 +1216,8 @@ function sceneSky(){var w=st&&st.weather,d=new Date(),m=d.getHours()*60+d.getMin
  /* the arc stays between the date and the weather, so the words are easy to read */
  x0=272;x1=tall?520:346;u=day?(m-R+22)/(T-R+44):((m-T-22+1440)%1440)/(1440-(T-R)-44);
  meltDraw(S3,day?low*.62:0,m,day);
+ if(!$('mstars').style.backgroundImage){for(e='',i=0;i<64;i++)e+='<circle cx="'+(i*167+i*i*13)%1024+'" cy="'+(140+(i*97+i*i*7)%470)+'" r="'+[.8,1.1,.7,1.4][i%4]+'" fill="#fff" opacity="'+[.5,.8,.4,.9][i*3%4]+'"/>';$('mstars').style.backgroundImage='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640">'+e+'</svg>')+'")';}
+ $('mood').style.background='linear-gradient('+mix(S3[0],'#0c0f18',.25)+','+mix(S3[1],'#0c0f18',.45)+' 42%,'+mix(S3[2],'#0c0f18',.5)+(tall?' 74%,':' 77%,')+mix(S3[2],'#0c0f18',.72)+')';$('mood').style.opacity=theme().light?0:songOn()?.45:.55;$('mstars').style.opacity=clear&&!theme().light?skyDark*.55:0;
  $('orb').innerHTML=day?sunSvg(low):moonSvg(d);$('orb').firstChild.style.webkitTransform=$('orb').firstChild.style.transform=!day&&w&&w.south?'scaleX(-1)':'none';move3d($('orb'),Math.round(x0+(x1-x0)*u),Math.round(66-36*Math.sin(Math.PI*u)));ambSky();}
 function shoot(){if(!$('top').className.match(/night/)||full||Date.now()<shootAt)return;if(shootAt&&!$('top').className.match(/wet|cloud/)){var e=el('div','shoot');e.style.cssText='left:'+Math.round(130+Math.random()*(petWide()-230))+'px;top:'+Math.round(6+Math.random()*16)+'px';e.style.marginTop=playing()?-field().G+Math.random()*60+'px':'';$('land').parentNode.insertBefore(e,$('land'));setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e);},1200);}shootAt=Date.now()+25000+Math.random()*50000;}
 setInterval(shoot,3000);
@@ -1206,7 +1235,11 @@ function lyrLoad(n){var k=n.title+'|'+n.artist;if(k===lyrKey)return;lyrKey=k;lyr
  call('GET','lyrics',function(err,d){if(err||lyrKey!==k||!d.lines)return;lyr=d.lines;var a=$('aLyr').firstChild,i,p;for(i=0;i<lyr.length;i++){p=el('p');p.textContent=lyr[i][1]||'\u266a';a.appendChild(p);}ambDraw();lyrTick();});}
 function lyrTick(){if(!amb||!lyr.length||!st||!st.now||has($('amb'),'focus'))return;var n=st.now,t=n.pos+(n.playing?(Date.now()-nowAt)/1000:0)+.25,i=-1,a=$('aLyr').firstChild,p;while(i+1<lyr.length&&lyr[i+1][0]<=t)i++;if(i===lyrAt)return;
  if(lyrAt>=0&&a.childNodes[lyrAt])a.childNodes[lyrAt].className='';lyrAt=i;p=a.childNodes[Math.max(0,i)];if(i>=0)p.className='now';if(p)move3d(a,0,Math.round($('aLyr').clientHeight*.36-p.offsetTop-p.offsetHeight/2));}
-setInterval(lyrTick,200);
+var sungKey='';
+function sungTick(){var n=st&&st.now,e=$('sung'),on=!!(n&&lyr.length&&!full&&look.lyrics!==false&&look.cards!=='separate'&&lyrKey===n.title+'|'+n.artist),t,i=-1,x;flag($('dock'),'sung',on);if(!on){if(sungKey){sungKey='';e.className='p cut';e.textContent='';}return;}if(amb)return;
+ t=n.pos+(n.playing?(Date.now()-nowAt)/1000:0)+.25;while(i+1<lyr.length&&lyr[i+1][0]<=t)i++;x=i<0?'\u266a':lyr[i][1]||'\u266a';if(i+lyrKey===sungKey)return;sungKey=i+lyrKey;
+ e.className='p cut';e.textContent=x;if(e.scrollWidth>e.clientWidth)e.className='p cut long';e.offsetWidth;flag(e,'in',1);}
+setInterval(function(){lyrTick();sungTick();},200);
 
 /* FOCUS TIMER: the pet naps, the clock counts down, and alerts wait */
 var focusEnd=0,focusLen=0,focusOpen=false,focusDone=0,sound=null;
@@ -1418,7 +1451,9 @@ function petPoke(){if(look.pet===false)return;var n=Date.now();if(petMode==='jum
  if(n<petNext){burst('heart',1);return;}petNext=n+450;petDo(petNextTrick());}
 /* a young one hops, says something and gets a heart */
 function kidPoke(k){var s=k.e.firstChild;s.className='';s.offsetWidth;s.className='hop';k.wait=Date.now()+900;s._h=k.wait;setTimeout(function(){s.className='';},900);bit('heart',Math.round(k.x)+4,46);petWake=Date.now()+60000;}
-function petTap(){var t=0,e=$('top');function go(x,y){if(onClock(x,y)){ambShow(true);return;}if(!playing()){petPoke();return;}
+var loudT=0;
+function newsLoud(){flag($('news'),'loud',1);clearTimeout(loudT);loudT=setTimeout(function(){flag($('news'),'loud',0);},15000);}
+function petTap(){var t=0,e=$('top');function go(x,y){if(onClock(x,y)){ambShow(true);return;}var nb=$('news').getBoundingClientRect();if(!amb&&nb.width&&x>nb.left&&x<nb.right&&y>nb.top&&y<nb.bottom){newsLoud();return;}if(!playing()){petPoke();return;}
  for(var j=0,c,m=null,far=36,w;j<kids.length;j++){c=kids[j].e.getBoundingClientRect();w=Math.abs(x-c.left-c.width/2);if(c.width&&w<far&&y>c.top-8&&y<c.bottom+8&&(petLvl||Math.abs(kids[j].x-petX)>30)){far=w;m=kids[j];}}if(m){kidPoke(m);return;}
  var b=e.getBoundingClientRect(),z=b.width/e.offsetWidth,F=field(),i,q;x=(x-b.left)/z-28;y=(y-b.top)/z;if(Math.abs(x-petX)<46&&Math.abs(y-F.G-68-petY)<44){petPoke();return;}
  for(i=0;i<3;i++){q=F.isl[i];if(x>q[0]-40&&x<q[0]+F.w-16&&y>q[1]-52&&y<q[1]+74){c=$('mStats').children[i];if(c){c.className='';c.offsetWidth;c.className='poke';setTimeout(function(){c.className='';},450);}petGo(i+1,x);return;}}if(y>F.G+10)petGo(0,x);else petPoke();}e.addEventListener('touchstart',function(v){v.preventDefault();t=Date.now();go(v.touches[0].clientX,v.touches[0].clientY);},false);e.addEventListener('click',function(v){if(Date.now()-t>800)go(v.clientX,v.clientY);},false);tap($('amb'),function(){ambShow(false);});
@@ -1481,20 +1516,24 @@ function rail(){railTimer=0;if(!news.length)return;var box=$('news'),W=box.offse
 /* playing screen */
 function time(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x;}
 var artAt=0,artId=null,nowAt=0,frames=0,videoOn=false,lastFrame=0,run=0;
+/* SOFT: one light colour out of the cover for lines and lyrics; without a song the accent colour. Deep instead of light on light themes. */
+var softRgb=null;
+function softDraw(){var T=theme(),c=softRgb,m,k,o,a=(T.light?DEEP:ACCENTS)[look.accent]||(T.light?DEEP:ACCENTS)[T.accent];if(c){m=Math.max(c[0],c[1],c[2],1);k=(T.light?112:226)/m;o='rgb('+c.map(function(v){v*=k;return Math.round(T.light?v:v*.48+244*.52);}).join()+')';}else o=a[T.light?0:1];
+ o='#stage:not(.full) .slider .tr i,#stage:not(.full) .slider .tr b{background-color:'+o+'}#sung{color:'+o+'}';if($('soft')._p!==o)put($('soft'),o);}
 function tint(img){try{var c=document.createElement('canvas');c.width=c.height=8;var g=c.getContext('2d');g.drawImage(img,0,0,8,8);
  var d=g.getImageData(0,0,8,8).data,r=0,gr=0,b=0,n=0,i,w;
  for(i=0;i<d.length;i+=4){w=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])+8;r+=d[i]*w;gr+=d[i+1]*w;b+=d[i+2]*w;n+=w;}
- r/=n;gr/=n;b/=n;var k=50/Math.max(30,0.3*r+0.59*gr+0.11*b);if(k>1)k=1;
+ r/=n;gr/=n;b/=n;softRgb=[r,gr,b];softDraw();var k=50/Math.max(30,0.3*r+0.59*gr+0.11*b);if(k>1)k=1;
 
  var id=artId,p=new Image();p.onload=p.onerror=function(v){if(artId!==id)return;wall=v.type==='load'?id:'';setTint(col);if(st)lampDraw();};
  var mid=(r+gr+b)/3;r=mid+(r-mid)*.55;gr=mid+(gr-mid)*.55;b=mid+(b-mid)*.55;var col=('rgb('+Math.round(r*k)+','+Math.round(gr*k)+','+Math.round(b*k)+')');p.src=base+'art?wall='+id;}catch(e){}}
 function drawNow(){
- var n=st.now;
+ var n=st.now;if(n&&n.title&&look.cards!=='separate')lyrLoad(n);
  words($('title'),n?n.title:'Nothing playing');words($('artist'),n?n.artist:'Pick a song from YouTube Music');
  $('prog').style.display=n&&n.dur>0?'block':'none';
  draw($('play'),n&&n.playing?'playing':'paused');flag($('dock'),'play',n&&n.playing);
  var id=n?n.art:'';if(id!==artId){artId=id;
-  if(!id){$('art').style.opacity=$('art1').style.opacity=0;wall='';setTint('');}
+  if(!id){$('art').style.opacity=$('art1').style.opacity=0;wall='';softRgb=null;softDraw();setTint('');}
   else{var i=new Image();i.onload=function(){if(artId!==id)return;artAt=1-artAt;var a=$(artAt?'art1':'art'),b=$(artAt?'art':'art1');a.style.backgroundImage='url("'+i.src+'")';a.style.opacity=1;b.style.opacity=0;tint(i);};i.src=base+'art?'+id;}}
  nowAt=Date.now();tick();
  $('vidBtn').style.display=st.video?'':'none';put($('vidBtn'),wantVideo?'Show cover':'Show video');
@@ -1533,7 +1572,7 @@ function seekEnd(ok){if(!seeking)return;seeking=false;$('prog').className='p';if
  document.addEventListener('mousemove',function(e){if(seeking)seekMove(e);},false);
  document.addEventListener('mouseup',function(){seekEnd(true);},false);})();
 function drawVol(){var m=st.mix&&st.mix.master,off=m&&m.m;$('main').style.opacity=$('muteBtn').style.opacity=m?1:.35;if(!m)return;
- draw($('muteBtn'),off?'muted':'speaker');$('main').className='slider'+(off?' off':'');mainSlider.set(m.v);}
+ draw($('muteBtn'),off?'muted':'speaker');flag($('main'),'off',off);mainSlider.set(m.v);}
 /* The PC answers as soon as something changes, then we ask again straight away. */
 var stAt=0,failed=false,playHold=0,failedAt=0,lastTouch=0;
 /* Refresh asks the PC first: reloading while it's off would leave Safari's error page, with no way back. */

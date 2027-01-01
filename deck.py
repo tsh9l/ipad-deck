@@ -19,7 +19,7 @@ CONFIG = os.path.join(DATA, "deck.json")
 PAGE_FILE = os.path.join(HERE, "page.html")
 TOKEN_FILE = os.path.join(DATA, "deck-token.txt")
 PORT = 8765
-VERSION = "1.9.6"
+VERSION = "2.0.0"
 KEY_LOCK = Lock()
 
 
@@ -100,7 +100,7 @@ class ComWorker(threading.Thread):
         self.jobs, self.error, self.ready = queue.Queue(), None, threading.Event()
         self.paths, self.cache, self.cache_time = {}, None, 0
         self.groups, self.groups_time, self.speaker, self.speaker_time = {}, 0, None, 0
-        self.inputs, self.inputs_time, self.silenced = {}, 0, set()
+        self.inputs, self.inputs_time, self.silenced, self.heard = {}, 0, set(), {}
         self.start()
 
     def run(self):
@@ -222,10 +222,23 @@ class ComWorker(threading.Thread):
             volumes = [s.SimpleAudioVolume for s in group]
             result["apps"].append({"id": key, "name": name,
                                    "v": round(max(v.GetMasterVolume() for v in volumes), 3),
-                                   "m": all(bool(v.GetMute()) for v in volumes)})
+                                   "m": all(bool(v.GetMute()) for v in volumes), "on": self.sounding(key, group)})
         result["apps"].sort(key=lambda a: (a["id"] == "system", a["name"].lower()))
         self.cache, self.cache_time = result, time.time()
         return result
+
+    def sounding(self, key, group):
+        """Whether an app has made any sound in the last seconds. If Windows won't say, it counts as playing."""
+        try:
+            from pycaw.api.endpointvolume import IAudioMeterInformation
+            if any(s._ctl.QueryInterface(IAudioMeterInformation).GetPeakValue() > 0.0005 for s in group):
+                self.heard[key] = time.time()
+            return time.time() - self.heard.get(key, 0) < 5
+        except Exception as e:
+            if key not in self.heard:
+                print("Sound of", key, "unknown:", type(e).__name__)
+            self.heard[key] = float("inf")
+            return True
 
     def change(self, key, level=None, mute=None):
         self.cache = None

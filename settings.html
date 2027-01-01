@@ -202,7 +202,7 @@ function looks(s){const l=look(),all=themes(),now=all.find(t=>t.id===(l.theme||'
   seg('Cards','Joined fills the whole screen, with no frame',[['joined','Joined'],['separate','Separate']],l.cards||'joined',v=>{setLook('cards',v);looks(s);}),
   seg('Shortcuts','Large takes the space of the open windows row',[['normal','Normal'],['large','Large']],l.shortcuts||'normal',v=>{setLook('shortcuts',v);looks(s);}),
   toggle('Move with the music','The pets bop on the beat, and the colours of the cover flow behind the deck',l.beat!==false,v=>setLook('beat',v)),
-  toggle('Lyrics in the big view','Looks up the song’s title and artist on lrclib.net, a free library. Not every song is there',l.lyrics!==false,v=>setLook('lyrics',v)),
+  toggle('Lyrics','Under the song and in the big view. Looks up the song’s title and artist on lrclib.net, a free library. Not every song is there',l.lyrics!==false,v=>setLook('lyrics',v)),
   toggle('Big view when idle','A large clock, the song and the pets, after 5 minutes untouched. Tapping the clock opens it any time',l.scene===true,v=>setLook('scene',v)),
   toggle('Dim at night','From 10 pm to 7 am, a minute after your last touch',l.dim===true,v=>setLook('dim',v))),
  el('h2',{},'Accent colour'),dots(own,l.accent||'',v=>{if(v)l.accent=v;else delete l.accent;save({look:C.look});}),

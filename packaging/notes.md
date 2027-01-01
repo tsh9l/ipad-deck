@@ -1,26 +1,15 @@
-The deck no longer holds up your PC when it shuts down.
+A new look for everything on top of the scene.
 
-**Fixed in 1.9.6**
-- **Shut down, restart and sign out:** the app took Windows closing it for a click on the X, and waited for an answer to its "close or hide" question. The icon near the clock said no to a shutdown as well. Both now close at once with the PC. The X itself still asks, as before.
+**New in 2.0**
+- **The song is the star:** the cover grows into the corner of the screen and melts into the land. The title is larger, and the line being sung stands under it when the lyrics are known.
+- **A quiet mixer:** slim lines in a soft colour of the song. The handle and the number come when you touch one. Apps that are silent step back.
+- **One icon family:** open windows, shortcuts and the mixer all sit on the same glass, in the same size and shape. They give way softly when pressed.
+- **One sky:** the hour and the weather colour the whole deck, warm at sunset, deep blue with a few stars at night.
+- **A calm top:** a smaller speech bubble, and news that stays quiet until you tap it.
 
-**Changed in 1.9.5**
-- **While you wait to respawn:** the pet used to lie still and ignore you until you were back. Now it gets up after a few seconds and wants to play, and a tap gets it up at once.
-- **In the air:** a tap while it jumps makes it do a flip, and a tap on an island is remembered for when it lands.
-- **The islands** give way a little under your finger.
-- **The little ones** each hop and give a heart when you tap them.
-- **The friend on the ground** wakes up for a tap, and dashes off after three quick ones.
+**Good to know:** lyrics used to be looked up only for the big view. Now the PC looks up each song while it plays, by sending its title and artist to lrclib.net. Turn off **Lyrics** in the app if you don't want that.
 
-**Fixed in 1.9.4**
-- **Portrait, in a game:** the playground was cut off below the top strip and had no ground. It is whole again.
-- **Landscape, on the normal deck during a game:** the row of open windows ran over the game timer and the switch button. It stops before them now.
-- **Landscape, in a game:** the hard line and the darker corner between the playground and the mixer are gone.
-
-**Changed in 1.9.3**
-- **Full screen:** the rounded window around everything is gone. Sky, hills, ground and the colours of your song run right to the edge of the iPad, in both directions and during a game.
-- **The friend moved inside:** it no longer walks around the outside of the window. It strolls along the ground, climbs the side of the screen, wanders over the hills at the top and comes down the other side.
-- The row of open windows slides out under the edge of the screen instead of being cut off before it.
-
-This is for joined cards, the standard look. Separate cards keep their frames.
+Separate cards keep the old player, with the new icons and mixer.
 
 **To install or update:** download `iPad-Deck-Setup` below and run it. An update keeps your settings and your connected iPad.
 
