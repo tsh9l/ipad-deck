@@ -238,8 +238,15 @@ check("lets the PC shut down from the tray", count and not bad, "%s of %d window
 check("says nothing is wrong with closing", "Window closing" not in log.read_text("utf-8", "replace"))
 tell(0x16, 1)
 check("ends with the PC", wait(False, 5))
+pid.value = subprocess.Popen([exe, "--hidden"]).pid
+check("starts after a shutdown", wait(True) and soon(lambda: window()["tray"]))
+time.sleep(3)
+bad, count = tell(0x11, 0)  # as after signing in, with only the tray icon
+check("lets the PC shut down when its window was never opened", count and not bad, "%s of %d windows" % (bad, count))
+tell(0x16, 1)
+check("ends with the PC from the tray", wait(False, 5))
 subprocess.Popen([exe])
-check("starts after a shutdown", wait(True))
+check("starts once more", wait(True))
 subprocess.run([next(app.glob("unins*.exe")), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
 time.sleep(5)
 check("uninstalls", not exe.exists() and not up() and not at_sign_in())

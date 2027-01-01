@@ -1833,6 +1833,8 @@ class Window:
                 item(lambda _: "On the iPad: " + address().replace("http://", ""), None, enabled=False),
                 pystray.Menu.SEPARATOR,
                 item("Close iPad Deck", lambda: self.quit())))
+            # pystray answers 0 to messages it does not know, and to "may the PC shut down?" that is a no
+            self.tray._message_handlers.update({0x11: lambda w, l: 1, 0x16: lambda w, l: os._exit(0) if w else 0})
             def show():
                 for _ in range(120):  # at sign-in the deck can be ready before the taskbar is
                     if ctypes.windll.user32.FindWindowW("Shell_TrayWnd", None):

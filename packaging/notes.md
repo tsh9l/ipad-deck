@@ -1,7 +1,7 @@
 The deck no longer holds up your PC when it shuts down.
 
 **Fixed in 1.9.6**
-- **Shut down, restart and sign out:** the app took Windows closing it for a click on the X, and waited for an answer to its "close or hide" question. It now closes at once with the PC. The X itself still asks, as before.
+- **Shut down, restart and sign out:** the app took Windows closing it for a click on the X, and waited for an answer to its "close or hide" question. The icon near the clock said no to a shutdown as well. Both now close at once with the PC. The X itself still asks, as before.
 
 **Changed in 1.9.5**
 - **While you wait to respawn:** the pet used to lie still and ignore you until you were back. Now it gets up after a few seconds and wants to play, and a tap gets it up at once.
