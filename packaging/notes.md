@@ -1,4 +1,9 @@
-A sharp cover that nothing hides.
+The music stage, and a smoother deck on old iPads.
+
+**New in 2.1**
+- **The music stage:** tap the cover. The song takes the middle of the screen, with large lyrics, the controls and your shortcuts in one row. Tap the cover again for full screen, or **Back to deck** to return. The deck itself stays as it was.
+- **Smoother:** the colours you can't see no longer move, and the pets glide instead of stepping. Together the moving parts cover about a quarter of what they did on an old iPad.
+- **It looks after itself:** the deck measures how smoothly the iPad draws. Below 40 pictures a second it rests more of the background. The result is in the app's log.
 
 **Changed in 2.0.1**
 - **Whole and crisp:** the cover no longer fades into the grass. It stands in front as a card with clean edges, square for an album and wide for a video.

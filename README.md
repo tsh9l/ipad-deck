@@ -24,6 +24,8 @@ It has landscape and portrait layouts, and changes on the PC show on the iPad ri
 | ![The big view at sunset](docs/big.png) | The sky follows your real sunrise and sunset, and the moon its real phase. Tap the clock for the big view, and tap above the hills to go back. |
 | **Lyrics and focus timer** | **PC card and game layout** |
 | ![Lyrics in the big view](docs/lyrics.png) | ![The game layout beside the PC card](docs/game.png) |
+| **The music stage: tap the cover** | |
+| ![The music stage with a large cover, lyrics and one row of shortcuts](docs/stage.png) | |
 | **Pets** | **Portrait** |
 | ![Pet picker](docs/pets.png) | ![Portrait layout](docs/portrait.png) |
 
