@@ -228,7 +228,7 @@ check("lets the PC shut down", count and not bad, "%s of %d windows" % (bad, cou
 tell(0x16, 0)  # somebody else stopped the shutdown
 time.sleep(1)
 check("stays if the shutdown is called off", up() and window()["visible"])
-user32.PostMessageW(user32.FindWindowW(None, "iPad Deck"), 0x10, 0, 0)
+user32.PostMessageW(user32.FindWindowW(None, "iPad Deck"), 0x112, 0xF060, 0)  # what the X itself sends
 time.sleep(3)
 check("the X still asks after that", up() and window()["visible"])
 window("hide")
