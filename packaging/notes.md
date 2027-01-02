@@ -1,4 +1,8 @@
-A better balanced portrait.
+The scene runs along the whole top in landscape.
+
+**Changed in 2.1.2**
+- **Landscape:** the sky, the hills and your pet have the full width at the top, with the clock on the left and the weather on the right. The card with Mixer, Music, Equalizer and PC now starts level with the shortcuts beside it.
+- **In a game:** the deck changes over to the playground on one side and the tall card on the other, as before, and goes back when the game ends.
 
 **Changed in 2.1.1**
 - **The player in portrait:** the controls stand beside the song again, and the song's line and the volume each have their own row. Nothing touches the bottom edge.
