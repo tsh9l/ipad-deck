@@ -1,4 +1,7 @@
-The scene runs along the whole top in landscape.
+The scene runs along the whole top in landscape, and the sky darkens as one.
+
+**Fixed in 2.1.3**
+- **When your champion dies, in landscape:** the sky now darkens behind the card on the side too. Before, that part stayed bright, with a hard edge down the middle.
 
 **Changed in 2.1.2**
 - **Landscape:** the sky, the hills and your pet have the full width at the top, with the clock on the left and the weather on the right. The card with Mixer, Music, Equalizer and PC now starts level with the shortcuts beside it.
